@@ -1,12 +1,12 @@
 {
-  "projectId": "manifest-module-h7jcg",
-  "appId": "1:579672200762:web:5b8c786e3ae6605a6ec703",
-  "apiKey": "AIzaSyD22phIHXjsuaWtBc-kZ8mU0Lnj8JbqpSU",
-  "authDomain": "manifest-module-h7jcg.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-b4e47efb-2f50-47f0-8b2f-ce89ce8e4929",
-  "storageBucket": "manifest-module-h7jcg.firebasestorage.app",
-  "messagingSenderId": "579672200762",
+  "projectId": "flow-flowers",
+  "appId": "1:818622460573:web:f49ae424dd7b384240da74",
+  "apiKey": "AIzaSyCR3ngsgV6K11sly_SUfQR_lv3Vkbnaz9s",
+  "authDomain": "flow-flowers.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "flow-flowers.firebasestorage.app",
+  "messagingSenderId": "818622460573",
   "measurementId": "",
-  "oAuthClientId": "579672200762-vb13gjate0tk0febl3nqqqbj86kup618.apps.googleusercontent.com",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
