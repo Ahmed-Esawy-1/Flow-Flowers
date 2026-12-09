@@ -1,0 +1,6 @@
+{
+  "name": "Flow — متجر بوكيهات الزفاف والورود",
+  "description": "متجر Flow الفاخر لبوكيهات الزفاف والخطوبة والورود الطبيعية والمجففة مع توصيل لجميع محافظات مصر ولوحة تحكم متكاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

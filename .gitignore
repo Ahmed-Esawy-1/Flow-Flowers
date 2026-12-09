@@ -1,0 +1,41 @@
+# Dependencies & Package Managers (keep package-lock.json for npm only)
+node_modules/
+bun.lock
+bun.lockb
+yarn.lock
+pnpm-lock.yaml
+
+# Build Outputs & Caches
+.next/
+.open-next/
+build/
+dist/
+server.js
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Cloudflare, Firebase & AI Studio Local Caches
+.wrangler/
+cloudflare-env.d.ts
+.firebase/
+.aistudio/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Editors, OS & Logs
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

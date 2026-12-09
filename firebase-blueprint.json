@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Registered customer, admin, or owner profile with private contact details for checkout auto-fill.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "defaultAddress": { "type": "string", "maxLength": 400 },
+        "role": { "type": "string", "enum": ["owner", "admin", "user"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Bouquet Product",
+      "description": "Floral or bridal bouquet product with multi-image support, category, color variants, and pricing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "isDiscounted": { "type": "boolean" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "colors": { "type": "array" },
+        "images": { "type": "array" },
+        "isHero": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "stock": { "type": "number" },
+        "salesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "price", "isDiscounted", "categoryId", "categoryName", "colors", "images", "isHero", "stock", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Floral Category",
+      "description": "Product category for organizing bouquets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "order", "createdAt", "updatedAt"]
+    },
+    "Package": {
+      "title": "Bouquet Package Offer",
+      "description": "Bundled wedding or event floral package.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 1200 },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "image": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "items": { "type": "array" },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "price", "image", "items", "order", "isActive", "createdAt", "updatedAt"]
+    },
+    "Governorate": {
+      "title": "Governorate Delivery Zone",
+      "description": "Egyptian governorate with shipping rate and estimated delivery timeframe.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "deliveryPrice": { "type": "number" },
+        "estimatedDays": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameAr", "deliveryPrice", "estimatedDays", "isActive", "createdAt", "updatedAt"]
+    },
+    "InternalOffer": {
+      "title": "Internal Promotional Offer",
+      "description": "Scheduled or scroll-triggered promotional offer overlay inside the storefront.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "image": { "type": "string", "maxLength": 600 },
+        "ctaText": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "targetUrl": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "triggerType": { "type": "string", "enum": ["delay", "section"] },
+        "triggerValue": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "description", "ctaText", "targetUrl", "triggerType", "triggerValue", "isActive", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Customer Review",
+      "description": "Authenticated customer review and rating.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userPhoto": { "type": "string", "maxLength": 600 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "isApproved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "rating", "comment", "isApproved", "createdAt"]
+    },
+    "Order": {
+      "title": "Customer Order",
+      "description": "Purchase order placed via COD or WhatsApp checkout form.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "governorateId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "governorateName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "deliveryFee": { "type": "number" },
+        "address": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "whatsapp"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "preparing", "shipped", "delivered", "cancelled"] },
+        "isUnreadByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "customerName", "phone", "governorateId", "governorateName", "deliveryFee", "address", "items", "subtotal", "total", "paymentMethod", "status", "isUnreadByAdmin", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "Site & SEO Settings",
+      "description": "Global site identity, hero copy, WhatsApp contact, logo, and SEO metadata.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "logoUrl": { "type": "string", "maxLength": 600 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "seoTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "seoDescription": { "type": "string", "minLength": 2, "maxLength": 320 },
+        "seoKeywords": { "type": "string", "maxLength": 400 },
+        "ogImageUrl": { "type": "string", "maxLength": 600 },
+        "heroEyebrow": { "type": "string", "maxLength": 200 },
+        "heroTitle": { "type": "string", "maxLength": 220 },
+        "heroDescription": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "whatsappNumber", "seoTitle", "seoDescription", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles and role records."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable floral bouquet catalog managed by admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable floral categories managed by admins."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/Package" },
+      "description": "Publicly readable wedding & event packages managed by admins."
+    },
+    "/governorates/{governorateId}": {
+      "schema": { "$ref": "#/entities/Governorate" },
+      "description": "Publicly readable Egyptian governorates and delivery fees."
+    },
+    "/internalOffers/{offerId}": {
+      "schema": { "$ref": "#/entities/InternalOffer" },
+      "description": "Publicly readable timed/scroll promotional overlays."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Authenticated user reviews moderated by admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer checkout orders isolated per owner/customer and admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site branding and SEO metadata."
+    }
+  }
+}

@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Flow 60-30-10 Color Tokens (change here to retheme the entire store) */
+  --color-flow-canvas: #FAF8F5;
+  --color-flow-surface: #F2EFE9;
+  --color-flow-card: #FFFFFF;
+  --color-flow-border: #E5DFD5;
+  --color-flow-ink: #1C231F;
+  --color-flow-muted: #5C6660;
+  --color-flow-accent: #2F5241;
+  --color-flow-accent-hover: #244032;
+  --color-flow-gold: #B8925A;
+  --color-flow-gold-soft: #F5EFE4;
+  --color-flow-danger: #B91C1C;
+
+  /* Typography Tokens */
+  --font-display: var(--font-amiri), var(--font-cormorant), serif;
+  --font-brand: var(--font-cormorant), var(--font-amiri), serif;
+  --font-sans: var(--font-cairo), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-mono), monospace;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Dual-thumb price slider styling without external libraries */
+.flow-range-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+
+.flow-range-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-flow-accent);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: grab;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flow-range-thumb::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.flow-range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-flow-accent);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: grab;
+}
+
+@keyframes flowFlyToCart {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--fly-x) * 0.55), calc(var(--fly-y) * 0.45 - 38px)) scale(0.85);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(0.32);
+    opacity: 0.15;
+  }
+}
+
+/* Live WYSIWYG Rich Description Editor */
+.flow-rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-flow-muted);
+  pointer-events: none;
+}
+
+.flow-rich-editor h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-flow-ink);
+  margin-top: 0.35rem;
+  margin-bottom: 0.25rem;
+}
+
+.flow-rich-editor ol {
+  list-style-type: decimal;
+  list-style-position: inside;
+  padding-inline-start: 0.25rem;
+  margin: 0.25rem 0;
+}
+
+.flow-rich-editor ul {
+  list-style-type: disc;
+  list-style-position: inside;
+  padding-inline-start: 0.25rem;
+  margin: 0.25rem 0;
+}
+
+.flow-rich-editor ul[data-list-style="square"] {
+  list-style-type: square;
+}
+
+.flow-rich-editor li {
+  margin: 0.15rem 0;
+}
+
+.flow-rich-editor s,
+.flow-rich-editor strike,
+.flow-rich-editor del {
+  text-decoration: line-through;
+  color: var(--color-flow-muted);
+}
+
+.flow-rich-editor u {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
