@@ -1,8 +1,8 @@
-import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
+import firebaseRulesPlugin from "@firebase/eslint-plugin-security-rules";
 
 export default [
   {
-    ignores: ['.next/**/*', '.open-next/**/*', '.wrangler/**/*', 'dist/**/*', 'node_modules/**/*']
+    ignores: [".next/**/*", "dist/**/*", "node_modules/**/*"],
   },
-  firebaseRulesPlugin.configs['flat/recommended']
+  firebaseRulesPlugin.configs["flat/recommended"],
 ];

@@ -7,25 +7,18 @@ pnpm-lock.yaml
 
 # Build Outputs & Caches
 .next/
-.open-next/
+.vercel/
 build/
 dist/
-server.js
 coverage/
-.vite/
 *.tsbuildinfo
 
 # Environment & Secrets
 .env
 .env.*
 !.env.example
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
 
-# Cloudflare, Firebase & AI Studio Local Caches
-.wrangler/
-cloudflare-env.d.ts
+# Firebase & AI Studio Local Caches
 .firebase/
 .aistudio/
 firebase-debug.log*

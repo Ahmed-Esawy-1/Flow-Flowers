@@ -44,9 +44,7 @@ A full-featured Arabic (RTL) bridal and natural floral e-commerce storefront and
 │   ├── services/                # Firestore & notification client services
 │   ├── types/                   # Shared TypeScript interfaces
 │   └── utils/                   # Image optimizer, sanitizer, smart search, URL codec
-├── next.config.ts               # Next.js + OpenNext Cloudflare dev config
-├── open-next.config.ts          # OpenNext Cloudflare adapter configuration
-├── wrangler.jsonc               # Cloudflare Workers & assets configuration
+├── next.config.ts               # Next.js configuration
 ├── postcss.config.mjs           # PostCSS Tailwind v4 plugin configuration
 ├── firestore.rules              # Firestore security rules
 └── firebase-blueprint.json      # Firestore schema blueprint
@@ -90,42 +88,39 @@ When signing in with Google for the first time, any email listed in the owner al
 - When moving to a different Firebase project:
   1. Create a Web App in your Firebase project and update `firebase-applet-config.json` (set `"firestoreDatabaseId": "(default)"` if using the default Firestore database).
   2. Enable **Google** and **Email/Password** providers in **Firebase Console → Authentication → Sign-in method**.
-  3. Add your production domain (and `localhost`) to **Authentication → Settings → Authorized domains**.
-  4. Deploy the security rules from `firestore.rules`.
+  3. Add your Vercel domain (and `localhost`) to **Authentication → Settings → Authorized domains**.
+  4. Publish the security rules from `firestore.rules` in **Firestore Database → Rules**.
 
 ---
 
-## Environment Variables & Cloudflare Deployment
+## Environment Variables & Vercel Deployment
 
-Configure your environment secrets in Cloudflare Workers (**Settings → Variables and Secrets**) or `.dev.vars` for local Cloudflare preview:
+Import your GitHub repository in **Vercel** (framework preset: **Next.js**) and configure these environment variables under **Project Settings → Environment Variables**:
 
-| Variable | Scope | Description |
-| :--- | :--- | :--- |
-| `NEXT_PUBLIC_APP_URL` | Public / Client | Canonical deployed site URL (e.g. `https://your-domain.com`) |
-| `APP_URL` | Server Only | Canonical site URL fallback for server routes & sitemap |
-| `CLOUDINARY_CLOUD_NAME` | Server Only | Cloudinary cloud name (required for image uploads) |
-| `CLOUDINARY_API_KEY` | Server Only | Cloudinary API key (required for image uploads) |
-| `CLOUDINARY_API_SECRET` | Server Only | Cloudinary API secret (required for image uploads) |
-| `TELEGRAM_BOT_TOKEN` | Server Only | (Optional) Telegram bot token for instant new-order alerts |
-| `TELEGRAM_CHAT_ID` | Server Only | (Optional) Telegram chat ID to receive order alerts |
+| Variable                | Scope          | Description                                                        |
+| :---------------------- | :------------- | :----------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`   | Client & Build | Canonical deployed Vercel URL (e.g. `https://your-app.vercel.app`) |
+| `APP_URL`               | Server Only    | Canonical site URL fallback for server routes & sitemap            |
+| `CLOUDINARY_CLOUD_NAME` | Server Only    | Cloudinary cloud name (required for image uploads)                 |
+| `CLOUDINARY_API_KEY`    | Server Only    | Cloudinary API key (required for image uploads)                    |
+| `CLOUDINARY_API_SECRET` | Server Only    | Cloudinary API secret (required for image uploads)                 |
+| `TELEGRAM_BOT_TOKEN`    | Server Only    | (Optional) Telegram bot token for instant new-order alerts         |
+| `TELEGRAM_CHAT_ID`      | Server Only    | (Optional) Telegram chat ID to receive order alerts                |
 
-### Cloudflare Workers Build Settings
+### Vercel Build Settings
 
-- **Package manager lockfile**: `package-lock.json` (`npm` only)
-- **Build command**: `npm run build:cf` (or `npx opennextjs-cloudflare build`)
-- **Deploy command**: `npx wrangler deploy` (or `npm run deploy`)
-- **Output directory**: `.open-next/assets` (Worker entry: `.open-next/worker.js`)
+- **Framework Preset**: `Next.js`
+- **Install Command**: `npm install` (or `npm ci`)
+- **Build Command**: `npm run build`
+- **Output Directory**: Default (`.next`)
 
 ---
 
 ## Scripts
 
 ```bash
-npm run dev       # Start Next.js development server on port 3000
-npm run lint      # TypeScript type-checking (tsc --noEmit)
-npm run build     # Production Next.js build into .next/
-npm run build:cf  # Build Next.js + adapt for Cloudflare Workers into .open-next/
-npm run preview   # Build and preview locally on Cloudflare Workers (wrangler)
-npm run deploy    # Build and deploy to Cloudflare Workers
-npm run start     # Start production Next.js Node server on port 3000
+npm run dev     # Start Next.js development server on port 3000
+npm run lint    # TypeScript type-checking (tsc --noEmit)
+npm run build   # Production Next.js build into .next/
+npm run start   # Start production Next.js server on port 3000
 ```
