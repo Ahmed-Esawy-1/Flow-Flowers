@@ -1,11 +1,11 @@
 {
-  "projectId": "flow-flowers",
-  "appId": "1:818622460573:web:f49ae424dd7b384240da74",
-  "apiKey": "AIzaSyCR3ngsgV6K11sly_SUfQR_lv3Vkbnaz9s",
-  "authDomain": "flow-flowers.firebaseapp.com",
+  "projectId": "flow-flowers-d4dc3",
+  "appId": "1:277486505916:web:db02d3d0470673038ca5b9",
+  "apiKey": "AIzaSyCs1fgf02iziXsxR0RBI4Z7_WbT_G9S-7w",
+  "authDomain": "flow-flowers-d4dc3.firebaseapp.com",
   "firestoreDatabaseId": "(default)",
-  "storageBucket": "flow-flowers.firebasestorage.app",
-  "messagingSenderId": "818622460573",
+  "storageBucket": "flow-flowers-d4dc3.firebasestorage.app",
+  "messagingSenderId": "277486505916",
   "measurementId": "",
   "oAuthClientId": "",
   "recaptchaSiteKey": ""
