@@ -39,20 +39,30 @@ export function ReviewsSection() {
   }, []);
 
   const maxIndex = Math.max(0, reviews.length - cardsPerView);
+  const safeActiveIndex = Math.min(activeIndex, maxIndex);
+  const canGoPrev = safeActiveIndex > 0;
+  const canGoNext = safeActiveIndex < maxIndex;
+  const canSwipe = maxIndex > 0;
 
   const goTo = (nextIdx: number) => {
-    setActiveIndex(Math.max(0, Math.min(nextIdx, maxIndex)));
+    const clamped = Math.max(0, Math.min(nextIdx, maxIndex));
+    if (clamped === safeActiveIndex) return;
+    setActiveIndex(clamped);
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (!canSwipe) return;
     pointerStartX.current = e.clientX;
     setIsDragging(true);
     setDragOffsetPx(0);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || pointerStartX.current === null) return;
-    setDragOffsetPx(e.clientX - pointerStartX.current);
+    if (!canSwipe || !isDragging || pointerStartX.current === null) return;
+    let diff = e.clientX - pointerStartX.current;
+    if (!canGoNext && diff > 0) diff = 0;
+    if (!canGoPrev && diff < 0) diff = 0;
+    setDragOffsetPx(diff);
   };
 
   const handlePointerEnd = () => {
@@ -61,9 +71,9 @@ export function ReviewsSection() {
     pointerStartX.current = null;
     setIsDragging(false);
     setDragOffsetPx(0);
-    if (Math.abs(diff) > 40) {
-      if (diff > 0) goTo(activeIndex + 1);
-      else goTo(activeIndex - 1);
+    if (canSwipe && Math.abs(diff) > 40) {
+      if (diff > 0 && canGoNext) goTo(safeActiveIndex + 1);
+      else if (diff < 0 && canGoPrev) goTo(safeActiveIndex - 1);
     }
   };
 
@@ -99,7 +109,7 @@ export function ReviewsSection() {
     }
   };
 
-  const translatePercent = activeIndex * (100 / cardsPerView);
+  const translatePercent = safeActiveIndex * (100 / cardsPerView);
 
   return (
     <section id="reviews-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -136,23 +146,29 @@ export function ReviewsSection() {
             </button>
           </div>
 
-          {viewMode === 'reviews' && reviews.length > cardsPerView && (
+          {viewMode === 'reviews' && reviews.length > 0 && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => goTo(activeIndex - 1)}
-                disabled={activeIndex <= 0}
+                onClick={() => {
+                  if (canGoPrev) goTo(safeActiveIndex - 1);
+                }}
+                disabled={!canGoPrev}
+                aria-disabled={!canGoPrev}
                 aria-label="الرأي السابق"
-                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-40 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-35 disabled:bg-flow-surface disabled:text-flow-muted disabled:hover:border-flow-border disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                onClick={() => goTo(activeIndex + 1)}
-                disabled={activeIndex >= maxIndex}
+                onClick={() => {
+                  if (canGoNext) goTo(safeActiveIndex + 1);
+                }}
+                disabled={!canGoNext}
+                aria-disabled={!canGoNext}
                 aria-label="الرأي التالي"
-                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-40 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-35 disabled:bg-flow-surface disabled:text-flow-muted disabled:hover:border-flow-border disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -176,10 +192,12 @@ export function ReviewsSection() {
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
             onPointerLeave={handlePointerEnd}
-            className="overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing"
+            className={`overflow-hidden select-none touch-pan-y ${
+              canSwipe ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+            }`}
           >
             <div
-              className="flex"
+              className="flex items-stretch"
               style={{
                 transform: `translateX(calc(${translatePercent}% + ${dragOffsetPx}px))`,
                 transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -188,7 +206,7 @@ export function ReviewsSection() {
               {reviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className="shrink-0 px-2.5"
+                  className="shrink-0 px-2.5 flex"
                   style={{ width: `${100 / cardsPerView}%` }}
                 >
                   <article className="h-full bg-flow-card border border-flow-border rounded-xl p-6 flex flex-col justify-between gap-4">

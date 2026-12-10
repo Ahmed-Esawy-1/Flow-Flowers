@@ -21,14 +21,14 @@ export const IMAGE_FIT_OPTIONS: Array<{
 
 export function resolveImageShape(shape?: string): ImageShape {
   if (
-    shape === 'auto' ||
+    shape === 'landscape' ||
     shape === 'square' ||
     shape === 'portrait' ||
     shape === 'wide'
   ) {
     return shape;
   }
-  return 'landscape';
+  return 'auto';
 }
 
 export function resolveImageFit(fit?: ImageFit): ImageFit {
@@ -69,10 +69,7 @@ export function getImageFrameClasses(shape?: ImageShape, fit?: ImageFit): {
     return {
       outerClass: 'w-full bg-flow-surface overflow-hidden',
       innerClass: 'w-full overflow-hidden',
-      imgClass:
-        safeFit === 'contain'
-          ? 'w-full h-auto max-h-[520px] object-contain p-2 bg-flow-surface mx-auto'
-          : 'w-full h-auto object-cover',
+      imgClass: 'w-full h-auto block',
     };
   }
 

@@ -29,7 +29,7 @@ export function ProductSwiperSection({
   // Progressive loading: starts at 5, loads +5 at item 4 (index 3), +5 at item 9 (index 8)
   const [loadedCount, setLoadedCount] = useState(5);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [cardsPerView, setCardsPerView] = useState(3);
+  const [cardsPerView, setCardsPerView] = useState(4);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -38,9 +38,9 @@ export function ProductSwiperSection({
 
   useEffect(() => {
     const updatePerView = () => {
-      if (window.innerWidth < 640) setCardsPerView(1);
-      else if (window.innerWidth < 1024) setCardsPerView(2);
-      else setCardsPerView(3);
+      if (window.innerWidth < 640) setCardsPerView(2);
+      else if (window.innerWidth < 1024) setCardsPerView(3);
+      else setCardsPerView(4);
     };
     updatePerView();
     window.addEventListener('resize', updatePerView);
@@ -49,6 +49,10 @@ export function ProductSwiperSection({
 
   const visibleProducts = pool.slice(0, Math.min(loadedCount, pool.length));
   const maxReachableIndex = Math.max(0, pool.length - cardsPerView);
+  const safeActiveIndex = Math.min(activeIndex, maxReachableIndex);
+  const canGoPrev = safeActiveIndex > 0;
+  const canGoNext = safeActiveIndex < maxReachableIndex;
+  const canSwipe = maxReachableIndex > 0;
 
   const maybeLoadMore = (nextIdx: number) => {
     // When reaching item #4 (index 3 -> second-to-last of 5), load 5 more
@@ -63,12 +67,14 @@ export function ProductSwiperSection({
 
   const goTo = (nextIdx: number) => {
     const clamped = Math.max(0, Math.min(nextIdx, maxReachableIndex));
+    if (clamped === safeActiveIndex) return;
     maybeLoadMore(clamped + cardsPerView - 1);
     maybeLoadMore(clamped);
     setActiveIndex(clamped);
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (!canSwipe) return;
     pointerStartX.current = e.clientX;
     movedDistRef.current = 0;
     setIsDragging(true);
@@ -76,8 +82,10 @@ export function ProductSwiperSection({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || pointerStartX.current === null) return;
-    const diff = e.clientX - pointerStartX.current;
+    if (!canSwipe || !isDragging || pointerStartX.current === null) return;
+    let diff = e.clientX - pointerStartX.current;
+    if (!canGoNext && diff > 0) diff = 0;
+    if (!canGoPrev && diff < 0) diff = 0;
     movedDistRef.current = Math.max(movedDistRef.current, Math.abs(diff));
     setDragOffsetPx(diff);
   };
@@ -89,11 +97,11 @@ export function ProductSwiperSection({
     setIsDragging(false);
     setDragOffsetPx(0);
 
-    if (Math.abs(diff) > 40) {
-      if (diff > 0) {
-        goTo(activeIndex + 1);
-      } else {
-        goTo(activeIndex - 1);
+    if (canSwipe && Math.abs(diff) > 40) {
+      if (diff > 0 && canGoNext) {
+        goTo(safeActiveIndex + 1);
+      } else if (diff < 0 && canGoPrev) {
+        goTo(safeActiveIndex - 1);
       }
     }
   };
@@ -107,7 +115,7 @@ export function ProductSwiperSection({
   };
 
   const stepPercent = 100 / cardsPerView;
-  const translatePercent = activeIndex * stepPercent;
+  const translatePercent = safeActiveIndex * stepPercent;
 
   return (
     <section id={sectionId} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -129,19 +137,25 @@ export function ProductSwiperSection({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => goTo(activeIndex - 1)}
-                disabled={activeIndex <= 0}
+                onClick={() => {
+                  if (canGoPrev) goTo(safeActiveIndex - 1);
+                }}
+                disabled={!canGoPrev}
+                aria-disabled={!canGoPrev}
                 aria-label="السابق"
-                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-40 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-35 disabled:bg-flow-surface disabled:text-flow-muted disabled:hover:border-flow-border disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                onClick={() => goTo(activeIndex + 1)}
-                disabled={activeIndex >= maxReachableIndex}
+                onClick={() => {
+                  if (canGoNext) goTo(safeActiveIndex + 1);
+                }}
+                disabled={!canGoNext}
+                aria-disabled={!canGoNext}
                 aria-label="التالي"
-                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-40 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-lg border border-flow-border bg-flow-card text-flow-ink hover:border-flow-accent disabled:opacity-35 disabled:bg-flow-surface disabled:text-flow-muted disabled:hover:border-flow-border disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -163,10 +177,12 @@ export function ProductSwiperSection({
           onPointerCancel={handlePointerEnd}
           onPointerLeave={handlePointerEnd}
           onClickCapture={handleClickCapture}
-          className="overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing"
+          className={`overflow-hidden select-none touch-pan-y ${
+            canSwipe ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+          }`}
         >
           <div
-            className="flex"
+            className="flex items-stretch"
             style={{
               transform: `translateX(calc(${translatePercent}% + ${dragOffsetPx}px))`,
               transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
@@ -175,7 +191,7 @@ export function ProductSwiperSection({
             {visibleProducts.map((product) => (
               <div
                 key={product.id}
-                className="shrink-0 px-2.5"
+                className="shrink-0 px-1.5 sm:px-2.5 flex"
                 style={{ width: `${100 / cardsPerView}%` }}
               >
                 <ProductCard product={product} />

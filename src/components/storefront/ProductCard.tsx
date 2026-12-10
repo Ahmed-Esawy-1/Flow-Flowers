@@ -6,7 +6,7 @@ import { ShoppingBag } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import { useStore } from '../../context/StoreContext';
 import type { Product } from '../../types';
-import { getImageFrameClasses } from '../../utils/imageDisplay';
+import { resolveImageFit } from '../../utils/imageDisplay';
 import { encodeSecureId } from '../../utils/urlCodec';
 
 interface ProductCardProps {
@@ -23,34 +23,37 @@ export function ProductCard({ product }: ProductCardProps) {
       : 0;
 
   const productHref = `/product/${encodeSecureId(product.id)}`;
-  const frameClasses = getImageFrameClasses(product.imageShape, product.imageFit);
+  const safeFit = resolveImageFit(product.imageFit);
   const hasCategory = Boolean(product.categoryName?.trim());
   const firstColor = product.colors?.[0]?.trim() || '';
 
+  const imgClass =
+    safeFit === 'contain'
+      ? 'w-full h-full object-contain block transition-transform duration-300 group-hover:scale-[1.03]'
+      : 'w-full h-full object-cover block transition-transform duration-300 group-hover:scale-[1.03]';
+
   return (
-    <article className="group bg-flow-card border border-flow-border rounded-xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-sm">
+    <article className="group w-full h-full bg-flow-card border border-flow-border rounded-xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-sm">
       <Link
         href={productHref}
-        className={`relative block ${frameClasses.outerClass}`}
+        className="relative w-full h-48 sm:h-64 lg:h-72 bg-flow-surface overflow-hidden block shrink-0"
       >
-        <div className={frameClasses.innerClass}>
-          <SafeImage
-            src={product.images?.[0]}
-            alt={product.title}
-            className={`${frameClasses.imgClass} transition-transform duration-300 group-hover:scale-[1.03]`}
-          />
-        </div>
+        <SafeImage
+          src={product.images?.[0]}
+          alt={product.title}
+          className={imgClass}
+        />
         {discountPct > 0 && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 text-xs font-semibold bg-flow-accent text-white rounded-md tabular-nums">
+          <span className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold bg-flow-accent text-white rounded-md tabular-nums">
             خصم {discountPct}%
           </span>
         )}
       </Link>
 
-      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+      <div className="px-3 pt-2 pb-3 sm:px-4 sm:pt-2.5 sm:pb-4 flex flex-col flex-1 justify-between gap-2">
         <div>
           {(hasCategory || firstColor) && (
-            <div className="text-xs text-flow-muted mb-1 flex items-center gap-1.5 truncate">
+            <div className="text-[11px] sm:text-xs text-flow-muted mb-0.5 leading-tight flex items-center gap-1.5 truncate">
               {hasCategory && <bdi dir="auto">{product.categoryName}</bdi>}
               {hasCategory && firstColor && <span aria-hidden="true">·</span>}
               {firstColor && <bdi dir="auto">{firstColor}</bdi>}
@@ -59,20 +62,20 @@ export function ProductCard({ product }: ProductCardProps) {
           <Link href={productHref} className="block">
             <h3
               dir="auto"
-              className="text-base font-semibold text-flow-ink leading-snug line-clamp-2 group-hover:text-flow-accent transition-colors text-start"
+              className="text-sm sm:text-base font-semibold text-flow-ink leading-snug line-clamp-2 group-hover:text-flow-accent transition-colors text-start"
             >
               {product.title}
             </h3>
           </Link>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-flow-border/70">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className="text-base font-bold text-flow-accent">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pt-2 border-t border-flow-border/70 mt-auto">
+          <div className="flex items-baseline gap-1.5 sm:gap-2 tabular-nums">
+            <span className="text-sm sm:text-base font-bold text-flow-accent">
               {effectivePrice.toLocaleString('en-US')} ج.م
             </span>
             {product.isDiscounted && product.discountPrice && (
-              <span className="text-xs text-flow-muted line-through">
+              <span className="text-[11px] sm:text-xs text-flow-muted line-through">
                 {product.price.toLocaleString('en-US')}
               </span>
             )}
@@ -94,7 +97,7 @@ export function ProductCard({ product }: ProductCardProps) {
               )
             }
             aria-label={`إضافة ${product.title} إلى السلة`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-flow-surface text-flow-ink hover:bg-flow-accent hover:text-white rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold bg-flow-surface text-flow-ink hover:bg-flow-accent hover:text-white rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>أضف</span>

@@ -30,6 +30,8 @@ export function SafeImage({ src, alt, className = '', aspectClass = '' }: SafeIm
     );
   }
 
+  const hasObjectFit = /\bobject-(cover|contain|fill|none|scale-down)\b/.test(className);
+
   return (
     <img
       src={src}
@@ -38,7 +40,7 @@ export function SafeImage({ src, alt, className = '', aspectClass = '' }: SafeIm
       referrerPolicy="no-referrer"
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`object-cover select-none ${aspectClass} ${className}`}
+      className={`${hasObjectFit ? '' : 'object-cover '}select-none ${aspectClass} ${className}`}
     />
   );
 }

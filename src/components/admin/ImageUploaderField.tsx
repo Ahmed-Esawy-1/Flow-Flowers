@@ -27,7 +27,7 @@ export function ImageUploaderField({
   onChange,
   single = false,
   label = 'صور المنتج',
-  previewShape = 'landscape',
+  previewShape = 'auto',
   previewFit = 'cover',
 }: ImageUploaderFieldProps) {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);

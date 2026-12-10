@@ -11,6 +11,7 @@ import type { Product } from '../../types';
 import { getImageFitClass, getImageFrameClasses } from '../../utils/imageDisplay';
 import { decodeSecureId } from '../../utils/urlCodec';
 import { buildWhatsAppLink, formatSingleItemWhatsAppMessage } from '../../utils/whatsapp';
+import { ZoomableProductImage } from './ZoomableProductImage';
 
 interface ProductDetailClientProps {
   encodedToken: string;
@@ -105,15 +106,16 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Multi-image Gallery */}
         <div className="lg:col-span-7 space-y-4">
-          <div className={`rounded-xl border border-flow-border ${frameClasses.outerClass}`}>
-            <div className={frameClasses.innerClass}>
-              <SafeImage
-                src={product.images?.[selectedImageIdx] || product.images?.[0]}
-                alt={product.title}
-                className={frameClasses.imgClass}
-              />
-            </div>
-          </div>
+          <ZoomableProductImage
+            images={product.images}
+            selectedIndex={selectedImageIdx}
+            onSelectIndex={setSelectedImageIdx}
+            alt={product.title}
+            outerClass={frameClasses.outerClass}
+            innerClass={frameClasses.innerClass}
+            imgClass={frameClasses.imgClass}
+            imageFit={product.imageFit}
+          />
           {product.images.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-1">
               {product.images.map((img, i) => (
