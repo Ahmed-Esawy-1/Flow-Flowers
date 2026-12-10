@@ -243,7 +243,7 @@ export default function OrdersAdminPage() {
         <Search className="w-4 h-4 text-flow-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
-          dir="auto"
+          dir={search ? 'auto' : 'rtl'}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="ابحث برقم الطلب، اسم العميل، الهاتف، المحافظة أو المنتج..."

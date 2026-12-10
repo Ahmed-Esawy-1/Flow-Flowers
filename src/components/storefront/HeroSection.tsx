@@ -12,35 +12,36 @@ import {
   DEFAULT_HERO_DESCRIPTION,
   DEFAULT_HERO_EYEBROW,
   DEFAULT_HERO_TITLE,
+  sortHeroProducts,
 } from '../../services/firestoreService';
 import type { ImageShape, Product } from '../../types';
 import {
-  getImageFitClass,
   getImageFrameClasses,
+  resolveImageFit,
   resolveImageShape,
 } from '../../utils/imageDisplay';
 import { encodeSecureId } from '../../utils/urlCodec';
 
 function getHeroContainerClasses(shape?: ImageShape): string {
   switch (resolveImageShape(shape)) {
-    case 'auto':
-      return 'w-fit max-w-full mx-auto';
     case 'square':
-      return 'w-full max-w-[440px] mx-auto aspect-square';
+      return 'h-[280px] sm:h-[350px] lg:h-[420px] aspect-square max-w-full mx-auto';
     case 'portrait':
-      return 'w-full max-w-[360px] mx-auto aspect-[3/4]';
+      return 'h-[280px] sm:h-[350px] lg:h-[420px] aspect-[3/4] max-w-full mx-auto';
     case 'wide':
-      return 'w-full aspect-[16/9]';
+      return 'h-[280px] sm:h-[350px] lg:h-[420px] aspect-[16/9] max-w-full mx-auto';
     case 'landscape':
+      return 'h-[280px] sm:h-[350px] lg:h-[420px] aspect-[4/3] max-w-full mx-auto';
+    case 'auto':
     default:
-      return 'w-full max-w-2xl mx-auto aspect-[4/3]';
+      return 'w-fit max-w-full mx-auto';
   }
 }
 
 export function HeroSection() {
   const router = useRouter();
   const { products, settings, addToCart } = useStore();
-  const heroProducts = products.filter((p) => p.isHero);
+  const heroProducts = sortHeroProducts(products);
   const slides = heroProducts.length > 0 ? heroProducts : products.slice(0, 5);
 
   const [index, setIndex] = useState(0);
@@ -192,8 +193,12 @@ export function HeroSection() {
                       alt={active.title}
                       className={
                         resolveImageShape(active.imageShape) === 'auto'
-                          ? `w-auto max-w-full max-h-[500px] h-auto ${getImageFitClass(active.imageFit)}`
-                          : `w-full h-full ${getImageFitClass(active.imageFit)}`
+                          ? 'h-[280px] sm:h-[350px] lg:h-[420px] w-auto max-w-full object-contain block'
+                          : `w-full h-full ${
+                              resolveImageFit(active.imageFit) === 'contain'
+                                ? 'object-contain'
+                                : 'object-cover'
+                            } block`
                       }
                     />
                   </div>

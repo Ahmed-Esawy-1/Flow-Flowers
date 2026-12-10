@@ -294,7 +294,7 @@ export default function CheckoutPage() {
               <input
                 type="text"
                 required
-                dir="auto"
+                dir={customerName ? 'auto' : 'rtl'}
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 maxLength={120}

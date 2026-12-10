@@ -38,6 +38,13 @@
   }
 }
 
+input::placeholder,
+textarea::placeholder {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: plaintext;
+}
+
 /* Dual-thumb price slider styling without external libraries */
 .flow-range-thumb {
   -webkit-appearance: none;

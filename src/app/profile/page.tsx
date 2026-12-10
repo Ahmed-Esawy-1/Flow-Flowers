@@ -207,7 +207,7 @@ export default function ProfilePage() {
           <input
             type="text"
             required
-            dir="auto"
+            dir={displayName ? 'auto' : 'rtl'}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={120}
@@ -318,11 +318,13 @@ export default function ProfilePage() {
               type="password"
               required
               minLength={6}
-              dir="ltr"
+              dir={newPassword ? 'ltr' : 'rtl'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="كلمة مرور جديدة (6 أحرف على الأقل)"
-              className="flex-1 px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-left"
+              className={`flex-1 px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm ${
+                newPassword ? 'text-left' : 'text-right'
+              }`}
             />
             <button
               type="submit"

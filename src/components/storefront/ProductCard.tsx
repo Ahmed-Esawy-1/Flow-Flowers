@@ -50,8 +50,8 @@ export function ProductCard({ product }: ProductCardProps) {
         )}
       </Link>
 
-      <div className="px-3 pt-2 pb-3 sm:px-4 sm:pt-2.5 sm:pb-4 flex flex-col flex-1 justify-between gap-2">
-        <div>
+      <div className="px-3 pt-2 pb-3 sm:px-4 sm:pt-2.5 sm:pb-4 flex flex-col flex-1 justify-between gap-2 min-w-0">
+        <div className="min-w-0">
           {(hasCategory || firstColor) && (
             <div className="text-[11px] sm:text-xs text-flow-muted mb-0.5 leading-tight flex items-center gap-1.5 truncate">
               {hasCategory && <bdi dir="auto">{product.categoryName}</bdi>}
@@ -59,10 +59,11 @@ export function ProductCard({ product }: ProductCardProps) {
               {firstColor && <bdi dir="auto">{firstColor}</bdi>}
             </div>
           )}
-          <Link href={productHref} className="block">
+          <Link href={productHref} className="block min-w-0">
             <h3
               dir="auto"
-              className="text-sm sm:text-base font-semibold text-flow-ink leading-snug line-clamp-2 group-hover:text-flow-accent transition-colors text-start"
+              title={product.title}
+              className="text-sm sm:text-base font-semibold text-flow-ink leading-snug truncate group-hover:text-flow-accent transition-colors text-start"
             >
               {product.title}
             </h3>

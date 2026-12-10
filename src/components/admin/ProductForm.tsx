@@ -260,6 +260,9 @@ export function ProductForm({ encodedId, defaultHero = false }: ProductFormProps
         imageShape,
         imageFit,
         isHero,
+        ...(typeof existing?.heroOrder === 'number'
+          ? { heroOrder: existing.heroOrder }
+          : {}),
         isFeatured: isDiscounted,
         stock: Math.max(0, Number(stock) || 0),
         salesCount: existing?.salesCount || 0,
@@ -462,7 +465,7 @@ export function ProductForm({ encodedId, defaultHero = false }: ProductFormProps
           <div className="flex items-center gap-2 max-w-sm">
             <input
               type="text"
-              dir="auto"
+              dir={customColor ? 'auto' : 'rtl'}
               value={customColor}
               onChange={(e) => setCustomColor(e.target.value)}
               maxLength={50}

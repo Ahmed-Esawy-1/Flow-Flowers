@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { PageSizeSelector, PaginationBar } from '../../../components/common/PaginationControls';
 import { SafeImage } from '../../../components/common/SafeImage';
 import { useStore } from '../../../context/StoreContext';
@@ -10,8 +10,10 @@ import {
   DEFAULT_HERO_DESCRIPTION,
   DEFAULT_HERO_EYEBROW,
   DEFAULT_HERO_TITLE,
+  saveHeroProductsOrder,
   saveProduct,
   saveSiteSettings,
+  sortHeroProducts,
 } from '../../../services/firestoreService';
 import type { ImageFit, ImageShape, Product } from '../../../types';
 import {
@@ -26,7 +28,7 @@ import { encodeSecureId } from '../../../utils/urlCodec';
 
 export default function HeroProductsPage() {
   const { products, settings, refreshCatalog, notifySuccess, notifyError } = useStore();
-  const heroProducts = useMemo(() => products.filter((p) => p.isHero), [products]);
+  const heroProducts = useMemo(() => sortHeroProducts(products), [products]);
   const nonHeroProducts = useMemo(() => products.filter((p) => !p.isHero), [products]);
   const [selectedToAdd, setSelectedToAdd] = useState(nonHeroProducts[0]?.id || '');
   const [busy, setBusy] = useState(false);
@@ -110,7 +112,14 @@ export default function HeroProductsPage() {
     if (!prod) return;
     setBusy(true);
     try {
-      await saveProduct({ ...prod, isHero: nextHero }, false);
+      await saveProduct(
+        {
+          ...prod,
+          isHero: nextHero,
+          ...(nextHero ? { heroOrder: heroProducts.length + 1 } : {}),
+        },
+        false
+      );
       await refreshCatalog();
       notifySuccess(
         nextHero
@@ -119,6 +128,29 @@ export default function HeroProductsPage() {
       );
     } catch {
       notifyError('تعذر تحديث حالة الهيرو');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const moveHeroProduct = async (productId: string, direction: -1 | 1) => {
+    const currentIdx = heroProducts.findIndex((p) => p.id === productId);
+    const targetIdx = currentIdx + direction;
+    if (currentIdx < 0 || targetIdx < 0 || targetIdx >= heroProducts.length) return;
+
+    const reordered = [...heroProducts];
+    const [moved] = reordered.splice(currentIdx, 1);
+    reordered.splice(targetIdx, 0, moved);
+
+    setBusy(true);
+    try {
+      await saveHeroProductsOrder(
+        reordered.map((item, idx) => ({ id: item.id, heroOrder: idx + 1 }))
+      );
+      await refreshCatalog();
+      notifySuccess('تم تحديث ترتيب منتجات الهيرو بنجاح');
+    } catch {
+      notifyError('تعذر حفظ ترتيب منتجات الهيرو');
     } finally {
       setBusy(false);
     }
@@ -208,7 +240,7 @@ export default function HeroProductsPage() {
           </div>
           <input
             type="text"
-            dir="auto"
+            dir={heroEyebrow ? 'auto' : 'rtl'}
             value={heroEyebrow}
             onChange={(e) => setHeroEyebrow(e.target.value)}
             maxLength={200}
@@ -234,7 +266,7 @@ export default function HeroProductsPage() {
           </div>
           <input
             type="text"
-            dir="auto"
+            dir={heroTitle ? 'auto' : 'rtl'}
             value={heroTitle}
             onChange={(e) => setHeroTitle(e.target.value)}
             maxLength={220}
@@ -310,7 +342,8 @@ export default function HeroProductsPage() {
             لا توجد منتجات مضافة في الهيرو حالياً.
           </div>
         ) : (
-          paginatedHero.map((prod) => {
+          paginatedHero.map((prod, pageIdx) => {
+            const globalIdx = (safePage - 1) * pageSize + pageIdx;
             const currentShape = resolveImageShape(prod.imageShape);
             const currentFit = resolveImageFit(prod.imageFit);
             const aspectCls = getImageAspectClass(currentShape);
@@ -318,6 +351,9 @@ export default function HeroProductsPage() {
               <div key={prod.id} className="p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-flow-surface border border-flow-border text-xs font-bold text-flow-accent flex items-center justify-center shrink-0 tabular-nums">
+                      {globalIdx + 1}
+                    </span>
                     <div
                       className={`w-20 ${aspectCls || 'aspect-[4/3]'} rounded-lg overflow-hidden bg-flow-surface border border-flow-border shrink-0`}
                     >
@@ -336,7 +372,29 @@ export default function HeroProductsPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1 bg-flow-surface border border-flow-border rounded-lg p-0.5">
+                      <button
+                        type="button"
+                        disabled={busy || globalIdx === 0}
+                        onClick={() => moveHeroProduct(prod.id, -1)}
+                        aria-label={`تقديم ${prod.title}`}
+                        title="تحريك للأعلى"
+                        className="p-1.5 rounded-md text-flow-ink hover:bg-flow-card disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || globalIdx === heroProducts.length - 1}
+                        onClick={() => moveHeroProduct(prod.id, 1)}
+                        aria-label={`تأخير ${prod.title}`}
+                        title="تحريك للأسفل"
+                        className="p-1.5 rounded-md text-flow-ink hover:bg-flow-card disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                     <Link
                       href={`/admin/products/edit/${encodeSecureId(prod.id)}`}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-flow-ink bg-flow-surface border border-flow-border hover:border-flow-accent rounded-lg"

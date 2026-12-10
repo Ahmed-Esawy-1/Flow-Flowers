@@ -237,8 +237,29 @@ export async function fetchProductById(productId: string): Promise<Product | nul
   }
 }
 
+export function sortHeroProducts(products: Product[]): Product[] {
+  const heroList = products.filter((p) => p.isHero);
+  return heroList
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const orderA =
+        typeof a.item.heroOrder === 'number' && a.item.heroOrder > 0
+          ? a.item.heroOrder
+          : Number.MAX_SAFE_INTEGER;
+      const orderB =
+        typeof b.item.heroOrder === 'number' && b.item.heroOrder > 0
+          ? b.item.heroOrder
+          : Number.MAX_SAFE_INTEGER;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
+}
+
 export async function saveProduct(product: Product, isNew: boolean): Promise<void> {
   const cleanId = sanitizeText(product.id, 128);
+  const hasExplicitHeroOrder =
+    typeof product.heroOrder === 'number' && !Number.isNaN(product.heroOrder);
   const payload = {
     id: cleanId,
     slug: sanitizeText(product.slug || cleanId, 160),
@@ -257,6 +278,11 @@ export async function saveProduct(product: Product, isNew: boolean): Promise<voi
     imageShape: product.imageShape || 'auto',
     imageFit: product.imageFit || 'cover',
     isHero: Boolean(product.isHero),
+    ...(hasExplicitHeroOrder
+      ? { heroOrder: Math.max(1, Math.floor(Number(product.heroOrder) || 1)) }
+      : product.heroOrder === null
+        ? { heroOrder: null }
+        : {}),
     isFeatured: Boolean(product.isFeatured),
     stock: Math.max(0, Number(product.stock) || 0),
     salesCount: Math.max(0, Number(product.salesCount) || 0),
@@ -274,6 +300,26 @@ export async function saveProduct(product: Product, isNew: boolean): Promise<voi
     }
   } catch (error) {
     handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, `products/${cleanId}`);
+  }
+}
+
+export async function saveHeroProductsOrder(
+  orderedItems: Array<{ id: string; heroOrder: number }>
+): Promise<void> {
+  if (orderedItems.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const item of orderedItems) {
+      const cleanId = sanitizeText(item.id, 128);
+      if (!cleanId) continue;
+      batch.update(doc(db, 'products', cleanId), {
+        heroOrder: Math.max(1, Math.floor(Number(item.heroOrder) || 1)),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'products/hero_order_batch');
   }
 }
 

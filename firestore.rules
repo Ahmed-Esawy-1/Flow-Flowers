@@ -79,7 +79,7 @@ service cloud.firestore {
 
     function isValidProduct(data) {
       return data.keys().hasAll(['id', 'title', 'description', 'price', 'isDiscounted', 'images', 'isHero', 'stock', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'slug', 'title', 'description', 'price', 'discountPrice', 'isDiscounted', 'categoryId', 'categoryName', 'colors', 'images', 'imageShape', 'imageFit', 'isHero', 'isFeatured', 'stock', 'salesCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'title', 'description', 'price', 'discountPrice', 'isDiscounted', 'categoryId', 'categoryName', 'colors', 'images', 'imageShape', 'imageFit', 'isHero', 'heroOrder', 'isFeatured', 'stock', 'salesCount', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isOptionalString(data, 'slug', 160)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
@@ -94,6 +94,7 @@ service cloud.firestore {
         && (!('imageShape' in data) || data.imageShape == null || data.imageShape in ['auto', 'landscape', 'square', 'portrait', 'wide'])
         && (!('imageFit' in data) || data.imageFit == null || data.imageFit in ['cover', 'contain'])
         && data.isHero is bool
+        && isOptionalNumber(data, 'heroOrder')
         && (!('isFeatured' in data) || data.isFeatured is bool)
         && data.stock is number && data.stock >= 0 && data.stock <= 100000
         && (!('salesCount' in data) || (data.salesCount is number && data.salesCount >= 0))

@@ -30,6 +30,7 @@ export interface Product {
   imageShape?: ImageShape;
   imageFit?: ImageFit;
   isHero: boolean;
+  heroOrder?: number;
   isFeatured?: boolean;
   stock: number;
   salesCount?: number;
