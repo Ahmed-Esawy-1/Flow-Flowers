@@ -53,7 +53,7 @@ function ShopContent() {
   }, [initialDiscountedOnly]);
   const [minPrice, setMinPrice] = useState<number>(priceBounds.min);
   const [maxPrice, setMaxPrice] = useState<number>(priceBounds.max);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(12);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   useEffect(() => {
@@ -179,6 +179,7 @@ function ShopContent() {
             }}
             totalCount={filteredProducts.length}
             itemLabel="منتج"
+            options={[12, 24, 48, 96]}
           />
         </div>
       </div>

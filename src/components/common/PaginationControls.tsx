@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 
@@ -11,6 +11,7 @@ interface PageSizeSelectorProps {
   onChange: (nextSize: number) => void;
   totalCount?: number | null;
   itemLabel?: string;
+  options?: readonly number[];
 }
 
 export function PageSizeSelector({
@@ -18,11 +19,15 @@ export function PageSizeSelector({
   pageSize,
   onChange,
   totalCount,
-  itemLabel = 'عنصر',
+  itemLabel = "عنصر",
+  options = PAGE_SIZE_OPTIONS,
 }: PageSizeSelectorProps) {
   return (
     <div className="flex items-center gap-2 bg-flow-card border border-flow-border rounded-xl px-3.5 py-2 text-xs">
-      <label htmlFor={id} className="font-semibold text-flow-muted whitespace-nowrap">
+      <label
+        htmlFor={id}
+        className="font-semibold text-flow-muted whitespace-nowrap"
+      >
         عدد العرض:
       </label>
       <select
@@ -31,15 +36,15 @@ export function PageSizeSelector({
         onChange={(e) => onChange(Number(e.target.value))}
         className="bg-flow-canvas border border-flow-border rounded-lg px-2.5 py-1 font-bold text-flow-ink tabular-nums focus:outline-none focus:border-flow-accent cursor-pointer"
       >
-        {PAGE_SIZE_OPTIONS.map((opt) => (
+        {options.map((opt) => (
           <option key={opt} value={opt}>
             {opt}
           </option>
         ))}
       </select>
-      {typeof totalCount === 'number' && (
+      {typeof totalCount === "number" && (
         <span className="text-flow-muted tabular-nums whitespace-nowrap">
-          ({totalCount.toLocaleString('en-US')} {itemLabel})
+          ({totalCount.toLocaleString("en-US")} {itemLabel})
         </span>
       )}
     </div>
@@ -60,7 +65,7 @@ export function PaginationBar({
   totalPages,
   totalItems,
   pageSize,
-  itemLabel = 'عنصر',
+  itemLabel = "عنصر",
   onPageChange,
 }: PaginationBarProps) {
   if (totalItems === 0) return null;
@@ -72,7 +77,8 @@ export function PaginationBar({
   return (
     <div className="bg-flow-card border border-flow-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
       <span className="text-flow-muted tabular-nums">
-        عرض {startIndex} – {endIndex} من إجمالي {totalItems.toLocaleString('en-US')} {itemLabel}
+        عرض {startIndex} – {endIndex} من إجمالي{" "}
+        {totalItems.toLocaleString("en-US")} {itemLabel}
       </span>
 
       {totalPages > 1 && (
@@ -123,7 +129,7 @@ export function CursorPaginationBar({
   displayedCount,
   totalCount,
   hasMore,
-  itemLabel = 'عنصر',
+  itemLabel = "عنصر",
   onPrev,
   onNext,
 }: CursorPaginationBarProps) {
@@ -136,7 +142,7 @@ export function CursorPaginationBar({
     <div className="bg-flow-card border border-flow-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
       <span className="text-flow-muted tabular-nums">
         {totalCount !== null
-          ? `عرض ${startIndex} – ${endIndex} من إجمالي ${totalCount.toLocaleString('en-US')} ${itemLabel}`
+          ? `عرض ${startIndex} – ${endIndex} من إجمالي ${totalCount.toLocaleString("en-US")} ${itemLabel}`
           : `عرض ${startIndex} – ${endIndex}`}
       </span>
 
