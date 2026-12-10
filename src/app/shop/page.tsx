@@ -14,7 +14,7 @@ import { smartSearchScore } from '../../utils/smartSearch';
 function ShopContent() {
   const searchParams = useSearchParams();
   const initialDiscountedOnly = searchParams.get('discounted') === '1';
-  const { products, categories } = useStore();
+  const { products, categories, colors: managedColors } = useStore();
   const productsTopRef = useRef<HTMLDivElement | null>(null);
 
   const priceBounds = useMemo(() => {
@@ -29,9 +29,18 @@ function ShopContent() {
 
   const allColors = useMemo(() => {
     const set = new Set<string>();
-    products.forEach((p) => p.colors.forEach((c) => set.add(c)));
-    return Array.from(set);
-  }, [products]);
+    managedColors.forEach((c) => {
+      const clean = c.name.trim();
+      if (clean) set.add(clean);
+    });
+    products.forEach((p) =>
+      p.colors.forEach((c) => {
+        const clean = c.trim();
+        if (clean) set.add(clean);
+      })
+    );
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'));
+  }, [managedColors, products]);
 
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -137,13 +146,14 @@ function ShopContent() {
             <Search className="w-4 h-4 text-flow-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              dir="auto"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setCurrentPage(1);
               }}
               placeholder="ابحث بالاسم أو النوع..."
-              className="w-full pr-10 pl-8 py-2.5 bg-flow-card border border-flow-border rounded-lg text-sm text-flow-ink focus:outline-none focus:border-flow-accent"
+              className="w-full pr-10 pl-8 py-2.5 bg-flow-card border border-flow-border rounded-lg text-sm text-flow-ink text-start focus:outline-none focus:border-flow-accent"
             />
             {query && (
               <button
@@ -241,12 +251,13 @@ function ShopContent() {
                   <button
                     key={cat.id}
                     type="button"
+                    dir="auto"
                     onClick={() => {
                       setSelectedCategory(cat.id);
                       setCurrentPage(1);
                       scrollToFilteredProducts();
                     }}
-                    className={`text-right px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                    className={`text-start px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                       selectedCategory === cat.id
                         ? 'bg-flow-accent text-white font-semibold'
                         : 'text-flow-ink hover:bg-flow-surface'

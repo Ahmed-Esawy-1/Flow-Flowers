@@ -97,15 +97,15 @@ When signing in with Google for the first time, any email listed in the owner al
 
 Import your GitHub repository in **Vercel** (framework preset: **Next.js**) and configure these environment variables under **Project Settings → Environment Variables**:
 
-| Variable                | Scope          | Description                                                        |
-| :---------------------- | :------------- | :----------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`   | Client & Build | Canonical deployed Vercel URL (e.g. `https://your-app.vercel.app`) |
-| `APP_URL`               | Server Only    | Canonical site URL fallback for server routes & sitemap            |
-| `CLOUDINARY_CLOUD_NAME` | Server Only    | Cloudinary cloud name (required for image uploads)                 |
-| `CLOUDINARY_API_KEY`    | Server Only    | Cloudinary API key (required for image uploads)                    |
-| `CLOUDINARY_API_SECRET` | Server Only    | Cloudinary API secret (required for image uploads)                 |
-| `TELEGRAM_BOT_TOKEN`    | Server Only    | (Optional) Telegram bot token for instant new-order alerts         |
-| `TELEGRAM_CHAT_ID`      | Server Only    | (Optional) Telegram chat ID to receive order alerts                |
+| Variable | Scope | Description |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_APP_URL` | Client & Build | Canonical deployed Vercel URL (e.g. `https://your-app.vercel.app`) |
+| `APP_URL` | Server Only | Canonical site URL fallback for server routes & sitemap |
+| `CLOUDINARY_CLOUD_NAME` | Server Only | Cloudinary cloud name (required for image uploads) |
+| `CLOUDINARY_API_KEY` | Server Only | Cloudinary API key (required for image uploads) |
+| `CLOUDINARY_API_SECRET` | Server Only | Cloudinary API secret (required for image uploads) |
+| `TELEGRAM_BOT_TOKEN` | Server Only | (Optional) Telegram bot token for instant new-order alerts |
+| `TELEGRAM_CHAT_ID` | Server Only | (Optional) Telegram chat ID to receive order alerts |
 
 ### Vercel Build Settings
 

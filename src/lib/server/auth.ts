@@ -54,14 +54,15 @@ export async function verifyFirebaseBearerRequest(
   req: Request
 ): Promise<VerifyAuthResult> {
   try {
+    const customToken = (req.headers.get('x-firebase-auth') || '').trim();
     const authHeader = req.headers.get('authorization') || '';
-    if (!authHeader.startsWith('Bearer ')) {
-      return { ok: false, status: 401, error: 'Missing authentication token' };
-    }
+    const bearerToken = authHeader.startsWith('Bearer ')
+      ? authHeader.slice('Bearer '.length).trim()
+      : '';
 
-    const token = authHeader.slice('Bearer '.length).trim();
+    const token = customToken || bearerToken;
     if (!token) {
-      return { ok: false, status: 401, error: 'Empty authentication token' };
+      return { ok: false, status: 401, error: 'Missing authentication token' };
     }
 
     const { payload } = await jwtVerify(token, FIREBASE_JWKS, {

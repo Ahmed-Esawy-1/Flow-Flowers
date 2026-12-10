@@ -68,7 +68,7 @@ export default function CartPage() {
                 {/* Vertical Stack: Name -> Price -> Quantity & Delete Buttons */}
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <div>
-                    <h3 className="text-sm sm:text-base font-semibold text-flow-ink leading-snug">
+                    <h3 dir="auto" className="text-sm sm:text-base font-semibold text-flow-ink leading-snug text-start">
                       {item.title}
                     </h3>
                     {item.selectedColor && (

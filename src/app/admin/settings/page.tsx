@@ -1,11 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../../context/AuthContext';
 import { useStore } from '../../../context/StoreContext';
 import { DEFAULT_LOGO_URL, saveSiteSettings } from '../../../services/firestoreService';
 import { ImageUploaderField } from '../../../components/admin/ImageUploaderField';
+import {
+  deleteCloudinaryImages,
+  isCloudinaryUrl,
+  resolvePendingImagesForSave,
+  revokePendingImageUrl,
+} from '../../../utils/imageOptimizer';
 
 export default function SiteSettingsPage() {
+  const { getIdToken } = useAuth();
   const { settings, refreshCatalog, notifySuccess, notifyError } = useStore();
   const [siteName, setSiteName] = useState(settings.siteName || 'Flow');
   const [whatsappNumber, setWhatsappNumber] = useState(settings.whatsappNumber || '');
@@ -56,21 +64,74 @@ export default function SiteSettingsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const newlyUploadedUrls: string[] = [];
+    let authToken: string | null = null;
     try {
+      const hasPending =
+        logoImages.some((img) => img.startsWith('blob:')) ||
+        ogImages.some((img) => img.startsWith('blob:'));
+      authToken = await getIdToken();
+      if (hasPending && !authToken) {
+        throw new Error('يرجى إعادة تسجيل الدخول لحفظ الصور');
+      }
+
+      const logoRes = await resolvePendingImagesForSave(
+        logoImages,
+        authToken || '',
+        'flow-flowers'
+      );
+      newlyUploadedUrls.push(...logoRes.newlyUploadedUrls);
+
+      const ogRes = await resolvePendingImagesForSave(
+        ogImages,
+        authToken || '',
+        'flow-flowers'
+      );
+      newlyUploadedUrls.push(...ogRes.newlyUploadedUrls);
+
+      const finalLogoUrl = logoRes.resolvedUrls[0] || DEFAULT_LOGO_URL;
+      const finalOgUrl = ogRes.resolvedUrls[0] || DEFAULT_LOGO_URL;
+
       await saveSiteSettings({
         ...settings,
         siteName,
-        logoUrl: logoImages[0] || DEFAULT_LOGO_URL,
+        logoUrl: finalLogoUrl,
         whatsappNumber,
         seoTitle,
         seoDescription,
         seoKeywords,
-        ogImageUrl: ogImages[0] || DEFAULT_LOGO_URL,
+        ogImageUrl: finalOgUrl,
       });
+
+      const oldUrlsToDelete: string[] = [];
+      if (
+        settings.logoUrl &&
+        isCloudinaryUrl(settings.logoUrl) &&
+        settings.logoUrl !== finalLogoUrl &&
+        settings.logoUrl !== finalOgUrl
+      ) {
+        oldUrlsToDelete.push(settings.logoUrl);
+      }
+      if (
+        settings.ogImageUrl &&
+        isCloudinaryUrl(settings.ogImageUrl) &&
+        settings.ogImageUrl !== finalOgUrl &&
+        settings.ogImageUrl !== finalLogoUrl
+      ) {
+        oldUrlsToDelete.push(settings.ogImageUrl);
+      }
+      if (oldUrlsToDelete.length > 0 && authToken) {
+        await deleteCloudinaryImages(oldUrlsToDelete, authToken);
+      }
+      [...logoRes.pendingBlobUrls, ...ogRes.pendingBlobUrls].forEach(revokePendingImageUrl);
+
       await refreshCatalog();
       notifySuccess('تم حفظ معلومات الموقع وإعدادات SEO بنجاح');
-    } catch {
-      notifyError('تعذر حفظ إعدادات الموقع');
+    } catch (err) {
+      if (newlyUploadedUrls.length > 0 && authToken) {
+        await deleteCloudinaryImages(newlyUploadedUrls, authToken);
+      }
+      notifyError(err instanceof Error && err.message ? err.message : 'تعذر حفظ إعدادات الموقع');
     } finally {
       setSaving(false);
     }
@@ -97,10 +158,11 @@ export default function SiteSettingsPage() {
             <input
               type="text"
               required
+              dir="auto"
               value={siteName}
               onChange={(e) => setSiteName(e.target.value)}
               maxLength={100}
-              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm"
+              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start"
             />
           </div>
 
@@ -139,10 +201,11 @@ export default function SiteSettingsPage() {
             <input
               type="text"
               required
+              dir="auto"
               value={seoTitle}
               onChange={(e) => setSeoTitle(e.target.value)}
               maxLength={140}
-              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm"
+              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start"
             />
           </div>
 

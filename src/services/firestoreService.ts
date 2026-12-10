@@ -31,6 +31,7 @@ import type {
   Product,
   Review,
   SiteSettings,
+  StoreColor,
   UserProfile,
   UserRole,
 } from '../types';
@@ -110,6 +111,7 @@ async function fetchPaginatedDocs<T>(
 export async function fetchPublicCatalog(): Promise<{
   products: Product[];
   categories: Category[];
+  colors: StoreColor[];
   packages: BouquetPackage[];
   governorates: Governorate[];
   internalOffers: InternalOffer[];
@@ -117,21 +119,29 @@ export async function fetchPublicCatalog(): Promise<{
   settings: SiteSettings;
 }> {
   try {
-    const [prodSnap, catSnap, pkgSnap, govSnap, offerSnap, revSnap, setSnap] = await Promise.all([
-      getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'), limit(120))),
-      getDocs(query(collection(db, 'categories'), orderBy('order', 'asc'), limit(100))),
-      getDocs(query(collection(db, 'packages'), orderBy('order', 'asc'), limit(50))),
-      getDocs(query(collection(db, 'governorates'), orderBy('nameAr', 'asc'), limit(100))),
-      getDocs(query(collection(db, 'internalOffers'), limit(30))),
-      getDocs(query(collection(db, 'reviews'), where('isApproved', '==', true), limit(50))),
-      getDocs(query(collection(db, 'settings'), limit(5))),
-    ]);
+    const [prodSnap, catSnap, colorSnap, pkgSnap, govSnap, offerSnap, revSnap, setSnap] =
+      await Promise.all([
+        getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'), limit(120))),
+        getDocs(query(collection(db, 'categories'), orderBy('order', 'asc'), limit(100))),
+        getDocs(query(collection(db, 'colors'), orderBy('name', 'asc'), limit(100))).catch(() => null),
+        getDocs(query(collection(db, 'packages'), orderBy('order', 'asc'), limit(50))),
+        getDocs(query(collection(db, 'governorates'), orderBy('nameAr', 'asc'), limit(100))),
+        getDocs(query(collection(db, 'internalOffers'), limit(30))),
+        getDocs(query(collection(db, 'reviews'), where('isApproved', '==', true), limit(50))),
+        getDocs(query(collection(db, 'settings'), limit(5))),
+      ]);
 
     const products = prodSnap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }));
 
     const categories = catSnap.docs
       .map((d) => ({ ...(d.data() as Category), id: d.id }))
       .sort((a, b) => a.order - b.order);
+
+    const colors = colorSnap
+      ? colorSnap.docs
+          .map((d) => ({ ...(d.data() as StoreColor), id: d.id }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+      : [];
 
     const packages = pkgSnap.docs
       .map((d) => ({ ...(d.data() as BouquetPackage), id: d.id }))
@@ -174,6 +184,7 @@ export async function fetchPublicCatalog(): Promise<{
     return {
       products,
       categories,
+      colors,
       packages,
       governorates,
       internalOffers,
@@ -185,6 +196,7 @@ export async function fetchPublicCatalog(): Promise<{
     return {
       products: [],
       categories: [],
+      colors: [],
       packages: [],
       governorates: [],
       internalOffers: [],
@@ -238,10 +250,12 @@ export async function saveProduct(product: Product, isNew: boolean): Promise<voi
         ? Number(product.discountPrice)
         : null,
     isDiscounted: Boolean(product.isDiscounted),
-    categoryId: sanitizeText(product.categoryId, 128),
-    categoryName: sanitizeText(product.categoryName, 120),
-    colors: (product.colors || ['أبيض عاجي']).slice(0, 15).map((c) => sanitizeText(c, 50)).filter(Boolean),
+    categoryId: sanitizeText(product.categoryId || '', 128),
+    categoryName: sanitizeText(product.categoryName || '', 120),
+    colors: (product.colors || []).slice(0, 15).map((c) => sanitizeText(c, 50)).filter(Boolean),
     images: (product.images || []).slice(0, 10).map((img) => sanitizeUrl(img, 600)).filter(Boolean),
+    imageShape: product.imageShape || 'landscape',
+    imageFit: product.imageFit || 'cover',
     isHero: Boolean(product.isHero),
     isFeatured: Boolean(product.isFeatured),
     stock: Math.max(0, Number(product.stock) || 0),
@@ -283,15 +297,40 @@ export async function batchUpdateProductColors(
         .slice(0, 15)
         .map((c) => sanitizeText(c, 50))
         .filter(Boolean);
-      const safeColors = cleanColors.length > 0 ? cleanColors : ['أبيض عاجي'];
       batch.update(doc(db, 'products', cleanId), {
-        colors: safeColors,
+        colors: cleanColors,
         updatedAt: serverTimestamp(),
       });
     }
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'products/colors_batch');
+  }
+}
+
+export async function saveColor(color: StoreColor, isNew: boolean): Promise<void> {
+  const cleanId = sanitizeText(color.id, 128);
+  const payload = {
+    id: cleanId,
+    name: sanitizeText(color.name, 50),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    if (isNew) {
+      await setDoc(doc(db, 'colors', cleanId), { ...payload, createdAt: serverTimestamp() });
+    } else {
+      await updateDoc(doc(db, 'colors', cleanId), payload);
+    }
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, `colors/${cleanId}`);
+  }
+}
+
+export async function deleteColorDoc(colorId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'colors', colorId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `colors/${colorId}`);
   }
 }
 
@@ -394,6 +433,8 @@ export async function savePackage(pkg: BouquetPackage, isNew: boolean): Promise<
     price: Math.max(1, Number(pkg.price) || 0),
     discountPrice: pkg.discountPrice && pkg.discountPrice > 0 ? Number(pkg.discountPrice) : null,
     image: sanitizeUrl(pkg.image, 600),
+    imageShape: pkg.imageShape || 'landscape',
+    imageFit: pkg.imageFit || 'cover',
     items: (pkg.items || []).slice(0, 20).map((i) => sanitizeText(i, 120)).filter(Boolean),
     order: Math.max(0, Number(pkg.order) || 1),
     isActive: Boolean(pkg.isActive),

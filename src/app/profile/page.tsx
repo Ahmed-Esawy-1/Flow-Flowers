@@ -7,7 +7,11 @@ import { Camera, KeyRound, LogOut, Package, Shield, User } from 'lucide-react';
 import { SafeImage } from '../../components/common/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
-import { uploadOptimizedImageToCloudinary } from '../../utils/imageOptimizer';
+import {
+  deleteCloudinaryImages,
+  isCloudinaryUrl,
+  uploadOptimizedImageToCloudinary,
+} from '../../utils/imageOptimizer';
 import { AvatarCropModal } from '../../components/storefront/AvatarCropModal';
 
 export default function ProfilePage() {
@@ -67,22 +71,42 @@ export default function ProfilePage() {
   const handleSaveCroppedAvatar = async (croppedFile: File) => {
     setUploading(true);
     setFeedback(null);
+    const previousPhotoUrl = photoURL || profile?.photoURL || '';
     try {
       const token = await getIdToken();
       if (!token) throw new Error('يرجى إعادة تسجيل الدخول');
-      const res = await uploadOptimizedImageToCloudinary(croppedFile, token, 'flow flowers/avatars');
+      const res = await uploadOptimizedImageToCloudinary(
+        croppedFile,
+        token,
+        'flow-flowers/avatars',
+        croppedFile.name
+      );
       if (!res.url) {
         notifyError('تعذر حفظ الصورة، يرجى المحاولة مرة أخرى.');
         return;
       }
 
       setPhotoURL(res.url);
-      await updateMyProfile({
-        displayName: displayName || profile?.displayName || 'عميل Flow',
-        phone,
-        defaultAddress,
-        photoURL: res.url,
-      });
+      try {
+        await updateMyProfile({
+          displayName: displayName || profile?.displayName || 'عميل Flow',
+          phone,
+          defaultAddress,
+          photoURL: res.url,
+        });
+      } catch (profileErr) {
+        await deleteCloudinaryImages([res.url], token);
+        throw profileErr;
+      }
+
+      if (
+        previousPhotoUrl &&
+        isCloudinaryUrl(previousPhotoUrl) &&
+        previousPhotoUrl !== res.url
+      ) {
+        await deleteCloudinaryImages([previousPhotoUrl], token);
+      }
+
       setAvatarModalOpen(false);
       notifySuccess('تم تحديث الصورة الشخصية بنجاح');
       setFeedback('تم تحديث الصورة الشخصية بنجاح.');
@@ -166,7 +190,9 @@ export default function ProfilePage() {
               </span>
             </button>
             <div>
-              <h2 className="text-lg font-bold text-flow-ink">{profile?.displayName || 'حسابي'}</h2>
+              <h2 dir="auto" className="text-lg font-bold text-flow-ink text-start">
+                {profile?.displayName || 'حسابي'}
+              </h2>
               <p className="text-xs text-flow-muted" dir="ltr">
                 {firebaseUser.email}
               </p>
@@ -181,10 +207,11 @@ export default function ProfilePage() {
           <input
             type="text"
             required
+            dir="auto"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={120}
-            className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm"
+            className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start"
           />
         </div>
 

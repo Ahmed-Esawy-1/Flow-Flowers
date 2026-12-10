@@ -221,9 +221,9 @@ export default function AnalyticsPage() {
                 return (
                   <div key={item.title} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-flow-ink truncate max-w-[70%]">
+                      <bdi dir="auto" className="font-medium text-flow-ink truncate max-w-[70%]">
                         {item.title}
-                      </span>
+                      </bdi>
                       <span className="font-bold text-flow-accent tabular-nums">
                         {item.qty} قطعة
                       </span>

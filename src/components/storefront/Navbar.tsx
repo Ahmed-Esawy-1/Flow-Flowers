@@ -85,7 +85,8 @@ export function Navbar() {
             />
           </span>
           <span
-            className="text-2xl font-bold tracking-tight text-flow-ink"
+            dir="auto"
+            className="text-2xl font-bold tracking-tight text-flow-ink text-start"
             style={{ fontFamily: 'var(--font-brand)' }}
           >
             {settings.siteName || 'Flow'}
@@ -169,7 +170,7 @@ export function Navbar() {
                   className="absolute top-full mt-2 -left-12 md:left-0 w-[min(15rem,calc(100vw-2rem))] bg-flow-card border border-flow-border rounded-xl shadow-xl py-2 z-50"
                 >
                   <div className="px-4 py-2.5 border-b border-flow-border/70">
-                    <p className="text-sm font-bold text-flow-ink truncate">
+                    <p dir="auto" className="text-sm font-bold text-flow-ink truncate text-start">
                       {profile?.displayName || firebaseUser.displayName || 'حسابي'}
                     </p>
                     <p className="text-xs text-flow-muted truncate" dir="ltr">

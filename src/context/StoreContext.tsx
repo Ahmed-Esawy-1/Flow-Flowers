@@ -18,6 +18,7 @@ import type {
   Product,
   Review,
   SiteSettings,
+  StoreColor,
 } from '../types';
 import { useAuth } from './AuthContext';
 
@@ -43,6 +44,7 @@ export interface FlyingCartAnimation {
 interface StoreContextValue {
   products: Product[];
   categories: Category[];
+  colors: StoreColor[];
   packages: BouquetPackage[];
   governorates: Governorate[];
   internalOffers: InternalOffer[];
@@ -79,6 +81,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [colors, setColors] = useState<StoreColor[]>([]);
   const [packages, setPackages] = useState<BouquetPackage[]>([]);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
   const [internalOffers, setInternalOffers] = useState<InternalOffer[]>([]);
@@ -193,6 +196,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const data = await fetchPublicCatalog();
       setProducts(data.products);
       setCategories(data.categories);
+      setColors(data.colors);
       setPackages(data.packages);
       setGovernorates(data.governorates);
       setInternalOffers(data.internalOffers);
@@ -376,6 +380,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       value={{
         products,
         categories,
+        colors,
         packages,
         governorates,
         internalOffers,

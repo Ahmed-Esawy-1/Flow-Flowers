@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyFirebaseBearerRequest } from '@/src/lib/server/auth';
 import {
+  buildCloudinaryPublicId,
   getCloudinaryCredentials,
   signCloudinaryParams,
 } from '@/src/lib/server/cloudinary';
@@ -20,12 +21,12 @@ export async function POST(req: Request) {
   }
 
   const folderInput =
-    typeof body.folder === 'string' ? body.folder : 'flow flowers';
-  const isAvatarUpload = folderInput === 'flow flowers/avatars';
+    typeof body.folder === 'string' ? body.folder : 'flow-flowers';
+  const isAvatarUpload = folderInput === 'flow-flowers/avatars';
 
   if (!isAvatarUpload && user.role !== 'owner' && user.role !== 'admin') {
     return NextResponse.json(
-      { error: 'Forbidden: Admin or Owner role required to upload store media' },
+      { error: 'Forbidden: Admin or Owner role required to upload media' },
       { status: 403 }
     );
   }
@@ -45,7 +46,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Image size exceeds 6MB limit' }, { status: 413 });
   }
 
-  const safeFolder = isAvatarUpload ? 'flow flowers/avatars' : 'flow flowers';
+  const safeFolder = isAvatarUpload ? 'flow-flowers/avatars' : 'flow-flowers';
+  const rawFileName = typeof body.fileName === 'string' ? body.fileName : 'image';
+  const publicId = buildCloudinaryPublicId(
+    rawFileName,
+    isAvatarUpload ? user.uid : undefined
+  );
+
   const creds = getCloudinaryCredentials();
 
   if (!creds.configured) {
@@ -62,7 +69,7 @@ export async function POST(req: Request) {
   try {
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = signCloudinaryParams(
-      { folder: safeFolder, timestamp },
+      { folder: safeFolder, public_id: publicId, timestamp },
       creds.apiSecret
     );
 
@@ -71,6 +78,7 @@ export async function POST(req: Request) {
     form.append('api_key', creds.apiKey);
     form.append('timestamp', String(timestamp));
     form.append('folder', safeFolder);
+    form.append('public_id', publicId);
     form.append('signature', signature);
 
     const uploadRes = await fetch(

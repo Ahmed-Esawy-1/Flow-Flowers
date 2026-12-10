@@ -48,7 +48,3 @@ export function sanitizeUrl(input: string, maxLength = 600): string {
     return '';
   }
 }
-
-export function isValidFirestoreId(id: string): boolean {
-  return typeof id === 'string' && id.length >= 1 && id.length <= 128 && /^[a-zA-Z0-9_\-]+$/.test(id);
-}

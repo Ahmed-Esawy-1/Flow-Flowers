@@ -11,6 +11,7 @@ import {
 } from '../../../components/common/PaginationControls';
 import { stripRichFormatting } from '../../../components/common/RichDescriptionView';
 import { SafeImage } from '../../../components/common/SafeImage';
+import { useAuth } from '../../../context/AuthContext';
 import { useStore } from '../../../context/StoreContext';
 import {
   deletePackage,
@@ -18,9 +19,12 @@ import {
   fetchPackagesPageForAdmin,
 } from '../../../services/firestoreService';
 import type { BouquetPackage } from '../../../types';
+import { getImageFitClass } from '../../../utils/imageDisplay';
+import { deleteCloudinaryImages } from '../../../utils/imageOptimizer';
 import { encodeSecureId } from '../../../utils/urlCodec';
 
 export default function PackagesListPage() {
+  const { getIdToken } = useAuth();
   const { refreshCatalog, notifySuccess, notifyError } = useStore();
   const [packages, setPackages] = useState<BouquetPackage[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -87,8 +91,15 @@ export default function PackagesListPage() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    const imageToDelete = deleteTarget.image;
     try {
       await deletePackage(deleteTarget.id);
+      if (imageToDelete) {
+        const token = await getIdToken();
+        if (token) {
+          await deleteCloudinaryImages([imageToDelete], token);
+        }
+      }
       setPackages((prev) => prev.filter((p) => p.id !== deleteTarget.id));
       setTotalCount((c) => (typeof c === 'number' ? Math.max(0, c - 1) : c));
       await refreshCatalog();
@@ -140,10 +151,14 @@ export default function PackagesListPage() {
             <div key={pkg.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0 flex-1">
                 <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden bg-flow-surface shrink-0">
-                  <SafeImage src={pkg.image} alt={pkg.title} className="w-full h-full object-cover" />
+                  <SafeImage
+                    src={pkg.image}
+                    alt={pkg.title}
+                    className={`w-full h-full ${getImageFitClass(pkg.imageFit)}`}
+                  />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-flow-ink truncate">
+                  <h3 dir="auto" className="text-sm font-bold text-flow-ink truncate text-start">
                     {pkg.order}. {pkg.title}
                   </h3>
                   <p className="text-xs text-flow-muted truncate">

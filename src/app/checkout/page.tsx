@@ -294,11 +294,12 @@ export default function CheckoutPage() {
               <input
                 type="text"
                 required
+                dir="auto"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 maxLength={120}
                 placeholder="مثال: أحمد"
-                className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+                className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
               />
             </div>
 
@@ -440,7 +441,9 @@ export default function CheckoutPage() {
                   <SafeImage src={item.image} alt={item.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-flow-ink truncate">{item.title}</p>
+                  <p dir="auto" className="text-sm font-semibold text-flow-ink truncate text-start">
+                    {item.title}
+                  </p>
                   <p className="text-xs text-flow-muted tabular-nums">
                     {item.quantity} × {item.price.toLocaleString('en-US')} ج.م
                     {item.selectedColor ? ` · ${item.selectedColor}` : ''}

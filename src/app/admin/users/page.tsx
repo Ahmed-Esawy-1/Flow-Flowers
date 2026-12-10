@@ -263,10 +263,11 @@ export default function UsersRolesPage() {
         <Search className="w-4 h-4 text-flow-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
+          dir="auto"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="ابحث بالاسم، البريد الإلكتروني، أو رقم الهاتف..."
-          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
         />
         {search && (
           <button
@@ -330,7 +331,7 @@ export default function UsersRolesPage() {
                             <User className="w-4 h-4 text-flow-muted" />
                           )}
                         </div>
-                        <span className="font-semibold text-flow-ink whitespace-nowrap">
+                        <span dir="auto" className="font-semibold text-flow-ink whitespace-nowrap text-start">
                           {u.displayName}
                         </span>
                       </div>

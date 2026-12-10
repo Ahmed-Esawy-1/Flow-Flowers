@@ -12,6 +12,9 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
+export type ImageShape = 'auto' | 'landscape' | 'square' | 'portrait' | 'wide';
+export type ImageFit = 'cover' | 'contain';
+
 export interface Product {
   id: string;
   slug: string;
@@ -24,6 +27,8 @@ export interface Product {
   categoryName: string;
   colors: string[];
   images: string[];
+  imageShape?: ImageShape;
+  imageFit?: ImageFit;
   isHero: boolean;
   isFeatured?: boolean;
   stock: number;
@@ -42,6 +47,13 @@ export interface Category {
   updatedAt?: unknown;
 }
 
+export interface StoreColor {
+  id: string;
+  name: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface BouquetPackage {
   id: string;
   title: string;
@@ -49,6 +61,8 @@ export interface BouquetPackage {
   price: number;
   discountPrice?: number | null;
   image: string;
+  imageShape?: ImageShape;
+  imageFit?: ImageFit;
   items: string[];
   order: number;
   isActive: boolean;

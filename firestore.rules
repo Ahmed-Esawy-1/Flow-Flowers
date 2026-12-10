@@ -35,7 +35,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedOwner() {
-      return isVerified() && request.auth.token.email in ['aesawy995@gmail.com'];
+      return isVerified() && request.auth.token.email == 'aesawy995@gmail.com';
     }
 
     function userRole() {
@@ -78,8 +78,8 @@ service cloud.firestore {
     }
 
     function isValidProduct(data) {
-      return data.keys().hasAll(['id', 'title', 'description', 'price', 'isDiscounted', 'categoryId', 'categoryName', 'colors', 'images', 'isHero', 'stock', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'slug', 'title', 'description', 'price', 'discountPrice', 'isDiscounted', 'categoryId', 'categoryName', 'colors', 'images', 'isHero', 'isFeatured', 'stock', 'salesCount', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['id', 'title', 'description', 'price', 'isDiscounted', 'images', 'isHero', 'stock', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'title', 'description', 'price', 'discountPrice', 'isDiscounted', 'categoryId', 'categoryName', 'colors', 'images', 'imageShape', 'imageFit', 'isHero', 'isFeatured', 'stock', 'salesCount', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isOptionalString(data, 'slug', 160)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
@@ -87,10 +87,12 @@ service cloud.firestore {
         && data.price is number && data.price > 0 && data.price <= 1000000
         && isOptionalNumber(data, 'discountPrice')
         && data.isDiscounted is bool
-        && isValidId(data.categoryId)
-        && data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 120
-        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 15 && data.colors[0] is string
+        && (!('categoryId' in data) || data.categoryId == null || data.categoryId == '' || isValidId(data.categoryId))
+        && isOptionalString(data, 'categoryName', 120)
+        && (!('colors' in data) || (data.colors is list && data.colors.size() <= 15 && (data.colors.size() == 0 || data.colors[0] is string)))
         && data.images is list && data.images.size() >= 1 && data.images.size() <= 10 && data.images[0] is string
+        && (!('imageShape' in data) || data.imageShape == null || data.imageShape in ['auto', 'landscape', 'square', 'portrait', 'wide'])
+        && (!('imageFit' in data) || data.imageFit == null || data.imageFit in ['cover', 'contain'])
         && data.isHero is bool
         && (!('isFeatured' in data) || data.isFeatured is bool)
         && data.stock is number && data.stock >= 0 && data.stock <= 100000
@@ -111,15 +113,26 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidColor(data) {
+      return data.keys().hasAll(['id', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidPackage(data) {
       return data.keys().hasAll(['id', 'title', 'description', 'price', 'image', 'items', 'order', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'title', 'description', 'price', 'discountPrice', 'image', 'items', 'order', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'description', 'price', 'discountPrice', 'image', 'imageShape', 'imageFit', 'items', 'order', 'isActive', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.description is string && data.description.size() >= 2 && data.description.size() <= 1200
         && data.price is number && data.price > 0 && data.price <= 1000000
         && isOptionalNumber(data, 'discountPrice')
         && data.image is string && data.image.size() >= 1 && data.image.size() <= 600
+        && (!('imageShape' in data) || data.imageShape == null || data.imageShape in ['auto', 'landscape', 'square', 'portrait', 'wide'])
+        && (!('imageFit' in data) || data.imageFit == null || data.imageFit in ['cover', 'contain'])
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is string
         && data.order is number && data.order >= 0 && data.order <= 1000
         && data.isActive is bool
@@ -274,6 +287,22 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /colors/{colorId} {
+      allow get: if isValidId(colorId);
+      allow list: if true;
+      allow create: if isValidId(colorId) && isAdmin()
+        && isValidColor(incoming())
+        && incoming().id == colorId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(colorId) && isAdmin()
+        && isValidColor(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(colorId) && isAdmin();
     }
 
     match /packages/{packageId} {

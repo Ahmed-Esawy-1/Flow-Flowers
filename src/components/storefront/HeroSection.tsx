@@ -13,8 +13,29 @@ import {
   DEFAULT_HERO_EYEBROW,
   DEFAULT_HERO_TITLE,
 } from '../../services/firestoreService';
-import type { Product } from '../../types';
+import type { ImageShape, Product } from '../../types';
+import {
+  getImageFitClass,
+  getImageFrameClasses,
+  resolveImageShape,
+} from '../../utils/imageDisplay';
 import { encodeSecureId } from '../../utils/urlCodec';
+
+function getHeroContainerClasses(shape?: ImageShape): string {
+  switch (resolveImageShape(shape)) {
+    case 'auto':
+      return 'w-fit max-w-full mx-auto';
+    case 'square':
+      return 'w-full max-w-[440px] mx-auto aspect-square';
+    case 'portrait':
+      return 'w-full max-w-[360px] mx-auto aspect-[3/4]';
+    case 'wide':
+      return 'w-full aspect-[16/9]';
+    case 'landscape':
+    default:
+      return 'w-full max-w-2xl mx-auto aspect-[4/3]';
+  }
+}
 
 export function HeroSection() {
   const router = useRouter();
@@ -106,17 +127,22 @@ export function HeroSection() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Editorial Hero Copy & Text */}
-            <div className="lg:col-span-5 space-y-5 text-right">
+            <div className="lg:col-span-5 space-y-5 text-start">
               {heroEyebrow && (
-                <p className="text-xs sm:text-sm font-semibold text-flow-gold">{heroEyebrow}</p>
+                <p dir="auto" className="text-xs sm:text-sm font-semibold text-flow-gold text-start">
+                  {heroEyebrow}
+                </p>
               )}
               {heroTitle && (
-                <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-flow-ink leading-tight">
+                <h1
+                  dir="auto"
+                  className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-flow-ink leading-tight text-start"
+                >
                   {heroTitle}
                 </h1>
               )}
               {heroDescription && (
-                <p className="text-sm sm:text-base text-flow-muted leading-relaxed">
+                <p dir="auto" className="text-sm sm:text-base text-flow-muted leading-relaxed text-start">
                   {heroDescription}
                 </p>
               )}
@@ -153,10 +179,10 @@ export function HeroSection() {
                     if (e.key === 'Enter' || e.key === ' ') openDetailsModal();
                   }}
                   aria-label={`عرض تفاصيل ${active.title}`}
-                  className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-2xl overflow-hidden border border-flow-border bg-flow-card cursor-pointer touch-pan-y shadow-sm"
+                  className={`relative ${getHeroContainerClasses(active.imageShape)} rounded-2xl overflow-hidden border border-flow-border bg-flow-card cursor-pointer touch-pan-y shadow-sm`}
                 >
                   <div
-                    className="w-full h-full transition-transform duration-300 ease-out"
+                    className="w-full h-full transition-transform duration-300 ease-out flex items-center justify-center"
                     style={{
                       transform: `translateX(${dragOffset * 0.35}px)`,
                     }}
@@ -164,7 +190,11 @@ export function HeroSection() {
                     <SafeImage
                       src={active.images?.[0]}
                       alt={active.title}
-                      className="w-full h-full object-cover"
+                      className={
+                        resolveImageShape(active.imageShape) === 'auto'
+                          ? `w-auto max-w-full max-h-[500px] h-auto ${getImageFitClass(active.imageFit)}`
+                          : `w-full h-full ${getImageFitClass(active.imageFit)}`
+                      }
                     />
                   </div>
                 </div>
@@ -202,20 +232,30 @@ export function HeroSection() {
         onClose={() => setModalProduct(null)}
         maxWidthClass="max-w-2xl"
       >
-        {modalProduct && (
-          <div className="grid grid-cols-1 md:grid-cols-12">
-            <div className="md:col-span-6 aspect-[4/3] md:aspect-auto bg-flow-surface">
-              <SafeImage
-                src={modalProduct.images?.[0]}
-                alt={modalProduct.title}
-                className="w-full h-full object-cover"
-              />
+        {modalProduct && (() => {
+          const modalFrame = getImageFrameClasses(modalProduct.imageShape, modalProduct.imageFit);
+          return (
+          <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+            <div className={`md:col-span-6 ${modalFrame.outerClass}`}>
+              <div className={modalFrame.innerClass}>
+                <SafeImage
+                  src={modalProduct.images?.[0]}
+                  alt={modalProduct.title}
+                  className={modalFrame.imgClass}
+                />
+              </div>
             </div>
 
             <div className="md:col-span-6 p-6 flex flex-col justify-between gap-4">
               <div>
-                <p className="text-xs text-flow-muted mb-1">{modalProduct.categoryName}</p>
-                <h2 className="text-xl font-bold text-flow-ink mb-2">{modalProduct.title}</h2>
+                {modalProduct.categoryName?.trim() && (
+                  <p dir="auto" className="text-xs text-flow-muted mb-1 text-start">
+                    {modalProduct.categoryName}
+                  </p>
+                )}
+                <h2 dir="auto" className="text-xl font-bold text-flow-ink mb-2 text-start">
+                  {modalProduct.title}
+                </h2>
                 <RichDescriptionView text={modalProduct.description} className="text-flow-muted mb-4" />
 
                 {modalProduct.colors.length > 0 && (
@@ -291,7 +331,8 @@ export function HeroSection() {
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
       </ModalShell>
     </>
   );

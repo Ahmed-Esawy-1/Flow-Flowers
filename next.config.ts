@@ -6,6 +6,7 @@ const envAllowedHosts = (process.env.NG_ALLOWED_HOSTS || '')
   .filter(Boolean);
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   images: {
     unoptimized: true,
   },

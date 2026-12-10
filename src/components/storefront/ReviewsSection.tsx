@@ -208,7 +208,10 @@ export function ReviewsSection() {
                       </div>
                       <p className="text-sm text-flow-ink/85 leading-relaxed">«{rev.comment}»</p>
                     </div>
-                    <div className="text-xs font-semibold text-flow-ink pt-3 border-t border-flow-border/70">
+                    <div
+                      dir="auto"
+                      className="text-xs font-semibold text-flow-ink pt-3 border-t border-flow-border/70 text-start"
+                    >
                       {rev.userName}
                     </div>
                   </article>

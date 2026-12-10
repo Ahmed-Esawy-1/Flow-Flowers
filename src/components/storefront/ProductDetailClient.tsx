@@ -8,6 +8,7 @@ import { SafeImage } from '../common/SafeImage';
 import { useStore } from '../../context/StoreContext';
 import { fetchProductById } from '../../services/firestoreService';
 import type { Product } from '../../types';
+import { getImageFitClass, getImageFrameClasses } from '../../utils/imageDisplay';
 import { decodeSecureId } from '../../utils/urlCodec';
 import { buildWhatsAppLink, formatSingleItemWhatsAppMessage } from '../../utils/whatsapp';
 
@@ -89,6 +90,8 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
   });
   const whatsappUrl = buildWhatsAppLink(settings.whatsappNumber, whatsappMsg);
 
+  const frameClasses = getImageFrameClasses(product.imageShape, product.imageFit);
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <Link
@@ -102,12 +105,14 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Multi-image Gallery */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-[4/3] rounded-xl overflow-hidden border border-flow-border bg-flow-surface">
-            <SafeImage
-              src={product.images?.[selectedImageIdx] || product.images?.[0]}
-              alt={product.title}
-              className="w-full h-full object-cover"
-            />
+          <div className={`rounded-xl border border-flow-border ${frameClasses.outerClass}`}>
+            <div className={frameClasses.innerClass}>
+              <SafeImage
+                src={product.images?.[selectedImageIdx] || product.images?.[0]}
+                alt={product.title}
+                className={frameClasses.imgClass}
+              />
+            </div>
           </div>
           {product.images.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-1">
@@ -120,7 +125,11 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
                     i === selectedImageIdx ? 'border-flow-accent' : 'border-flow-border opacity-75'
                   }`}
                 >
-                  <SafeImage src={img} alt={`${product.title} ${i + 1}`} className="w-full h-full object-cover" />
+                  <SafeImage
+                    src={img}
+                    alt={`${product.title} ${i + 1}`}
+                    className={`w-full h-full ${getImageFitClass(product.imageFit)}`}
+                  />
                 </button>
               ))}
             </div>
@@ -131,9 +140,14 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
         <div className="lg:col-span-5 bg-flow-card border border-flow-border rounded-xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">
           <div>
             <p className="text-xs text-flow-muted mb-2">
-              {product.categoryName} · {product.stock > 0 ? 'متاح للتجهيز' : 'غير متوفر حالياً'}
+              {product.categoryName?.trim() ? (
+                <>
+                  <bdi dir="auto">{product.categoryName}</bdi> ·{' '}
+                </>
+              ) : null}
+              {product.stock > 0 ? 'متاح للتجهيز' : 'غير متوفر حالياً'}
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-flow-ink leading-snug mb-3">
+            <h1 dir="auto" className="text-2xl sm:text-3xl font-bold text-flow-ink leading-snug mb-3 text-start">
               {product.title}
             </h1>
             <div className="flex items-baseline gap-3 tabular-nums">
@@ -161,6 +175,7 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
                   <button
                     key={c}
                     type="button"
+                    dir="auto"
                     onClick={() => setSelectedColor(c)}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       activeColor === c

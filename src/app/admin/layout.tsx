@@ -63,12 +63,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .then((token) => {
         if (!token) return null;
         return fetch('/api/admin/verify', {
-          headers: { Authorization: `Bearer ${token}` },
+          credentials: 'same-origin',
+          headers: { 'X-Firebase-Auth': token },
         });
       })
-      .then((res) => {
+      .then(async (res) => {
         if (!active) return;
-        setServerVerified(Boolean(res && res.ok));
+        if (!res) {
+          setServerVerified(false);
+          return;
+        }
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          setServerVerified(true);
+          return;
+        }
+        setServerVerified(res.ok);
       })
       .catch(() => {
         if (active) setServerVerified(true);
@@ -154,7 +164,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="w-full h-full object-cover"
               />
             </span>
-            <span>إدارة {settings.siteName || 'Flow'}</span>
+            <span>إدارة <bdi dir="auto">{settings.siteName || 'Flow'}</bdi></span>
           </Link>
           <span className="text-[11px] font-semibold text-flow-accent">
             {isOwner ? 'المالك' : 'مشرف'}
@@ -201,7 +211,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Admin Top Bar with Real-time Notification Bell */}
         <header className="h-16 bg-flow-card border-b border-flow-border px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="text-sm text-flow-muted truncate">
-            مرحباً، <span className="font-semibold text-flow-ink">{profile?.displayName}</span>
+            مرحباً، <bdi dir="auto" className="font-semibold text-flow-ink">{profile?.displayName}</bdi>
           </div>
 
           <div className="flex items-center gap-3">
@@ -244,7 +254,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                           className="w-full text-right p-3.5 hover:bg-flow-surface transition-colors cursor-pointer"
                         >
                           <div className="flex items-center justify-between text-xs font-semibold text-flow-ink mb-1">
-                            <span>{ord.customerName}</span>
+                            <span dir="auto" className="text-start">{ord.customerName}</span>
                             <span className="font-mono text-flow-accent">{ord.orderCode}</span>
                           </div>
                           <p className="text-xs text-flow-muted tabular-nums">

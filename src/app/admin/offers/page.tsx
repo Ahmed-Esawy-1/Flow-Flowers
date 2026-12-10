@@ -9,6 +9,7 @@ import {
   CursorPaginationBar,
   PageSizeSelector,
 } from '../../../components/common/PaginationControls';
+import { useAuth } from '../../../context/AuthContext';
 import { useStore } from '../../../context/StoreContext';
 import { getHomeSectionLabel } from '../../../data/homeSections';
 import {
@@ -17,9 +18,11 @@ import {
   fetchOffersPageForAdmin,
 } from '../../../services/firestoreService';
 import type { InternalOffer } from '../../../types';
+import { deleteCloudinaryImages } from '../../../utils/imageOptimizer';
 import { encodeSecureId } from '../../../utils/urlCodec';
 
 export default function InternalOffersListPage() {
+  const { getIdToken } = useAuth();
   const { refreshCatalog, notifySuccess, notifyError } = useStore();
   const [offers, setOffers] = useState<InternalOffer[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -86,8 +89,15 @@ export default function InternalOffersListPage() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    const imageToDelete = deleteTarget.image;
     try {
       await deleteInternalOffer(deleteTarget.id);
+      if (imageToDelete) {
+        const token = await getIdToken();
+        if (token) {
+          await deleteCloudinaryImages([imageToDelete], token);
+        }
+      }
       setOffers((prev) => prev.filter((o) => o.id !== deleteTarget.id));
       setTotalCount((c) => (typeof c === 'number' ? Math.max(0, c - 1) : c));
       await refreshCatalog();

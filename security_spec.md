@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. **PII Isolation**: User profiles (`users/{userId}`) and orders (`orders/{orderId}`) contain PII (phone, address, email). Only the owning authenticated user (`request.auth.uid == userId`) or a verified Admin/Owner can read them. Guest orders (`userId == null`) cannot be read back by anonymous or unowned accounts.
-2. **Role Escalation Prevention**: Regular users creating their profile can only assign `role: 'user'`. Only verified Owners (`aesawy995@gmail.com` or `ahmed12esawy@gmail.com`) can promote a user to `'admin'` or demote an `'admin'` to `'user'`.
+2. **Role Escalation Prevention**: Regular users creating their profile can only assign `role: 'user'`. Only verified Owners (`aesawy995@gmail.com`) can promote a user to `'admin'` or demote an `'admin'` to `'user'`.
 3. **Catalog & Settings Integrity**: Only verified Admins/Owners can create, update, or delete `products`, `categories`, `packages`, `governorates`, `internalOffers`, and `settings`.
 4. **Authenticated Reviews Only**: Only verified signed-in users (`email_verified == true`) can create a review, strictly bound to their `request.auth.uid`, with `rating` between 1 and 5.
 5. **Order State & Tamper Resistance**: New orders must start with `status == 'pending'`, `isUnreadByAdmin == true`, valid positive totals, and bounded item arrays (`1..50`). Only Admins/Owners can mutate order status or mark unread notifications as read.

@@ -243,10 +243,11 @@ export default function OrdersAdminPage() {
         <Search className="w-4 h-4 text-flow-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
+          dir="auto"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="ابحث برقم الطلب، اسم العميل، الهاتف، المحافظة أو المنتج..."
-          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
         />
         {search && (
           <button
@@ -292,7 +293,9 @@ export default function OrdersAdminPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-sm font-bold text-flow-ink">{ord.orderCode}</span>
-                    <span className="text-sm font-semibold text-flow-ink">{ord.customerName}</span>
+                    <span dir="auto" className="text-sm font-semibold text-flow-ink text-start">
+                      {ord.customerName}
+                    </span>
                     <span className="text-xs text-flow-muted tabular-nums" dir="ltr">
                       {ord.phone}
                     </span>

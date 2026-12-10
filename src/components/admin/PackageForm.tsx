@@ -4,9 +4,22 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { fetchPackageById, savePackage } from '../../services/firestoreService';
-import type { BouquetPackage } from '../../types';
+import type { BouquetPackage, ImageFit, ImageShape } from '../../types';
+import {
+  IMAGE_FIT_OPTIONS,
+  IMAGE_SHAPE_OPTIONS,
+  resolveImageFit,
+  resolveImageShape,
+} from '../../utils/imageDisplay';
+import {
+  deleteCloudinaryImages,
+  isCloudinaryUrl,
+  resolvePendingImagesForSave,
+  revokePendingImageUrl,
+} from '../../utils/imageOptimizer';
 import { decodeSecureId } from '../../utils/urlCodec';
 import { ImageUploaderField } from './ImageUploaderField';
 import { RichDescriptionEditor } from './RichDescriptionEditor';
@@ -17,6 +30,7 @@ interface PackageFormProps {
 
 export function PackageForm({ encodedId }: PackageFormProps) {
   const router = useRouter();
+  const { getIdToken } = useAuth();
   const { packages, refreshCatalog, notifySuccess, notifyError } = useStore();
   const decodedId = encodedId ? decodeSecureId(encodedId) : null;
   const cachedPackage = useMemo(
@@ -53,6 +67,12 @@ export function PackageForm({ encodedId }: PackageFormProps) {
     existing?.discountPrice ? String(existing.discountPrice) : ''
   );
   const [images, setImages] = useState<string[]>(existing?.image ? [existing.image] : []);
+  const [imageShape, setImageShape] = useState<ImageShape>(
+    resolveImageShape(existing?.imageShape)
+  );
+  const [imageFit, setImageFit] = useState<ImageFit>(
+    resolveImageFit(existing?.imageFit)
+  );
   const [order, setOrder] = useState(
     existing ? String(existing.order) : String(packages.length + 1)
   );
@@ -66,6 +86,8 @@ export function PackageForm({ encodedId }: PackageFormProps) {
       setPrice(String(existing.price));
       setDiscountPrice(existing.discountPrice ? String(existing.discountPrice) : '');
       setImages(existing.image ? [existing.image] : []);
+      setImageShape(resolveImageShape(existing.imageShape));
+      setImageFit(resolveImageFit(existing.imageFit));
       setOrder(String(existing.order));
       setIsActive(Boolean(existing.isActive));
     }
@@ -88,6 +110,8 @@ export function PackageForm({ encodedId }: PackageFormProps) {
       (discountPrice || '') !== (existing.discountPrice ? String(existing.discountPrice) : '') ||
       order !== String(existing.order) ||
       isActive !== Boolean(existing.isActive) ||
+      imageShape !== resolveImageShape(existing.imageShape) ||
+      imageFit !== resolveImageFit(existing.imageFit) ||
       (images[0] || '') !== (existing.image || '')
     : true;
 
@@ -101,7 +125,26 @@ export function PackageForm({ encodedId }: PackageFormProps) {
     }
 
     setSaving(true);
+    let newlyUploadedUrls: string[] = [];
+    let authToken: string | null = null;
     try {
+      const hasPendingBlobs = images.some((img) => img.startsWith('blob:'));
+      authToken = await getIdToken();
+      if (hasPendingBlobs && !authToken) {
+        throw new Error('يرجى إعادة تسجيل الدخول لحفظ الصورة');
+      }
+
+      const resolved = await resolvePendingImagesForSave(
+        images,
+        authToken || '',
+        'flow-flowers'
+      );
+      newlyUploadedUrls = resolved.newlyUploadedUrls;
+      const finalImage = resolved.resolvedUrls[0] || '';
+      if (!finalImage) {
+        throw new Error('يرجى إضافة صورة للباقة');
+      }
+
       const id = existing?.id || `pkg_${Date.now()}`;
       await savePackage(
         {
@@ -110,18 +153,34 @@ export function PackageForm({ encodedId }: PackageFormProps) {
           description,
           price: Math.max(1, Number(price) || 0),
           discountPrice: Number(discountPrice) > 0 ? Number(discountPrice) : null,
-          image: images[0],
+          image: finalImage,
+          imageShape,
+          imageFit,
           items: existing?.items?.length ? existing.items : [title.trim() || 'باقة زفاف'],
           order: Math.max(1, Number(order) || 1),
           isActive,
         },
         isNew
       );
+
+      if (
+        existing?.image &&
+        isCloudinaryUrl(existing.image) &&
+        existing.image !== finalImage &&
+        authToken
+      ) {
+        await deleteCloudinaryImages([existing.image], authToken);
+      }
+      resolved.pendingBlobUrls.forEach(revokePendingImageUrl);
+
       await refreshCatalog();
       notifySuccess(isNew ? `تمت إضافة باقة «${title}» بنجاح` : `تم حفظ تعديلات باقة «${title}» بنجاح`);
       router.push('/admin/packages');
-    } catch {
-      notifyError('حدث خطأ أثناء حفظ الباقة');
+    } catch (err) {
+      if (newlyUploadedUrls.length > 0 && authToken) {
+        await deleteCloudinaryImages(newlyUploadedUrls, authToken);
+      }
+      notifyError(err instanceof Error && err.message ? err.message : 'حدث خطأ أثناء حفظ الباقة');
     } finally {
       setSaving(false);
     }
@@ -153,10 +212,11 @@ export function PackageForm({ encodedId }: PackageFormProps) {
           <input
             type="text"
             required
+            dir="auto"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={160}
-            className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm"
+            className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start"
           />
         </div>
 
@@ -205,7 +265,58 @@ export function PackageForm({ encodedId }: PackageFormProps) {
           </div>
         </div>
 
-        <ImageUploaderField images={images} onChange={setImages} single label="صورة الباقة *" />
+        <div className="bg-flow-surface p-4 rounded-xl border border-flow-border space-y-4">
+          <div>
+            <p className="text-xs font-semibold text-flow-ink mb-2">
+              التحكم في شكل الصورة الظاهر في المتجر
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {IMAGE_SHAPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setImageShape(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                    imageShape === opt.value
+                      ? 'bg-flow-accent text-white border-flow-accent'
+                      : 'bg-flow-card text-flow-ink border-flow-border hover:border-flow-accent'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-flow-ink mb-2">طريقة عرض الصورة داخل الإطار</p>
+            <div className="flex flex-wrap gap-2">
+              {IMAGE_FIT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setImageFit(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                    imageFit === opt.value
+                      ? 'bg-flow-accent text-white border-flow-accent'
+                      : 'bg-flow-card text-flow-ink border-flow-border hover:border-flow-accent'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <ImageUploaderField
+          images={images}
+          onChange={setImages}
+          single
+          label="صورة الباقة *"
+          previewShape={imageShape}
+          previewFit={imageFit}
+        />
 
         <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
           <input

@@ -32,6 +32,7 @@ export function AvatarCropModal({
 }: AvatarCropModalProps) {
   const [mode, setMode] = useState<AvatarModalMode>('choice');
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
+  const [sourceFileName, setSourceFileName] = useState<string>('avatar');
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -64,6 +65,7 @@ export function AvatarCropModal({
         return null;
       });
       setLoadedImage(null);
+      setSourceFileName('avatar');
       setZoom(1);
       setOffset({ x: 0, y: 0 });
       setCropError(null);
@@ -82,8 +84,8 @@ export function AvatarCropModal({
       const natH = Math.max(1, img.naturalHeight || img.height);
       const baseScale = Math.max(CROP_DIAMETER / natW, CROP_DIAMETER / natH);
       const effScale = baseScale * nextZoom;
-      const maxOffsetX = Math.max(0, (natW * effScale - CROP_DIAMETER) / 2);
-      const maxOffsetY = Math.max(0, (natH * effScale - CROP_DIAMETER) / 2);
+      const maxOffsetX = Math.abs(natW * effScale - CROP_DIAMETER) / 2;
+      const maxOffsetY = Math.abs(natH * effScale - CROP_DIAMETER) / 2;
       return {
         x: Math.min(maxOffsetX, Math.max(-maxOffsetX, x)),
         y: Math.min(maxOffsetY, Math.max(-maxOffsetY, y)),
@@ -179,13 +181,20 @@ export function AvatarCropModal({
       const pCtx = previewCanvas.getContext('2d');
       if (pCtx) {
         pCtx.save();
-        pCtx.clearRect(0, 0, targetPx, targetPx);
-        const sx = natW / 2 - (CROP_RADIUS + offset.x) / effScale;
-        const sy = natH / 2 - (CROP_RADIUS + offset.y) / effScale;
-        const sSize = CROP_DIAMETER / effScale;
+        pCtx.fillStyle = '#f8f6f2';
+        pCtx.fillRect(0, 0, targetPx, targetPx);
+        const imgLeftRel = CROP_RADIUS + offset.x - drawW / 2;
+        const imgTopRel = CROP_RADIUS + offset.y - drawH / 2;
+        const scaleOut = targetPx / CROP_DIAMETER;
         pCtx.imageSmoothingEnabled = true;
         pCtx.imageSmoothingQuality = 'high';
-        pCtx.drawImage(loadedImage, sx, sy, sSize, sSize, 0, 0, targetPx, targetPx);
+        pCtx.drawImage(
+          loadedImage,
+          imgLeftRel * scaleOut,
+          imgTopRel * scaleOut,
+          drawW * scaleOut,
+          drawH * scaleOut
+        );
         pCtx.restore();
       }
     }
@@ -205,6 +214,7 @@ export function AvatarCropModal({
     }
 
     setCropError(null);
+    setSourceFileName(file.name || 'avatar');
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -262,7 +272,7 @@ export function AvatarCropModal({
   };
 
   const handleZoomChange = (nextZoom: number) => {
-    const bounded = Math.min(3, Math.max(1, Number(nextZoom.toFixed(2))));
+    const bounded = Math.min(3, Math.max(0.4, Number(nextZoom.toFixed(2))));
     setZoom(bounded);
     if (loadedImage) {
       setOffset((prev) => clampOffset(loadedImage, bounded, prev.x, prev.y));
@@ -280,10 +290,8 @@ export function AvatarCropModal({
     const natH = Math.max(1, loadedImage.naturalHeight || loadedImage.height);
     const baseScale = Math.max(CROP_DIAMETER / natW, CROP_DIAMETER / natH);
     const effScale = baseScale * zoom;
-
-    const sx = natW / 2 - (CROP_RADIUS + offset.x) / effScale;
-    const sy = natH / 2 - (CROP_RADIUS + offset.y) / effScale;
-    const sSize = CROP_DIAMETER / effScale;
+    const drawW = natW * effScale;
+    const drawH = natH * effScale;
 
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = EXPORT_SIZE;
@@ -294,9 +302,21 @@ export function AvatarCropModal({
       return;
     }
 
+    ctx.fillStyle = '#f8f6f2';
+    ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
+    const imgLeftRel = CROP_RADIUS + offset.x - drawW / 2;
+    const imgTopRel = CROP_RADIUS + offset.y - drawH / 2;
+    const scaleOut = EXPORT_SIZE / CROP_DIAMETER;
+
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(loadedImage, sx, sy, sSize, sSize, 0, 0, EXPORT_SIZE, EXPORT_SIZE);
+    ctx.drawImage(
+      loadedImage,
+      imgLeftRel * scaleOut,
+      imgTopRel * scaleOut,
+      drawW * scaleOut,
+      drawH * scaleOut
+    );
 
     const blob = await new Promise<Blob | null>((resolve) =>
       exportCanvas.toBlob(resolve, 'image/webp', 0.85)
@@ -307,7 +327,8 @@ export function AvatarCropModal({
       return;
     }
 
-    const croppedFile = new File([blob], `avatar_${Date.now()}.webp`, { type: 'image/webp' });
+    const cleanBase = sourceFileName.replace(/\.[^.]+$/, '').trim() || 'avatar';
+    const croppedFile = new File([blob], `${cleanBase}.webp`, { type: 'image/webp' });
     await onSaveCroppedFile(croppedFile);
   };
 
@@ -443,7 +464,7 @@ export function AvatarCropModal({
                 <button
                   type="button"
                   onClick={() => handleZoomChange(zoom - 0.15)}
-                  disabled={zoom <= 1}
+                  disabled={zoom <= 0.4}
                   aria-label="تصغير"
                   className="p-2 rounded-lg border border-flow-border bg-flow-surface text-flow-ink disabled:opacity-40 cursor-pointer"
                 >
@@ -452,12 +473,12 @@ export function AvatarCropModal({
 
                 <input
                   type="range"
-                  min={1}
+                  min={0.4}
                   max={3}
                   step={0.02}
                   value={zoom}
                   onChange={(e) => handleZoomChange(Number(e.target.value))}
-                  aria-label="تكبير الصورة"
+                  aria-label="تكبير وتصغير الصورة"
                   className="flex-1 accent-flow-accent cursor-pointer"
                 />
 

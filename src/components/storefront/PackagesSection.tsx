@@ -5,6 +5,7 @@ import { MessageCircle, ShoppingBag } from 'lucide-react';
 import { RichDescriptionView } from '../common/RichDescriptionView';
 import { SafeImage } from '../common/SafeImage';
 import { useStore } from '../../context/StoreContext';
+import { getImageFrameClasses } from '../../utils/imageDisplay';
 import { buildWhatsAppLink, formatSingleItemWhatsAppMessage } from '../../utils/whatsapp';
 
 export function PackagesSection() {
@@ -35,17 +36,22 @@ export function PackagesSection() {
           {visiblePackages.map((pkg, idx) => {
             const finalPrice =
               pkg.discountPrice && pkg.discountPrice > 0 ? pkg.discountPrice : pkg.price;
+            const frameClasses = getImageFrameClasses(pkg.imageShape, pkg.imageFit);
             return (
               <article
                 key={pkg.id}
-                className="bg-flow-card border border-flow-border rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch"
+                className="bg-flow-card border border-flow-border rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 items-center"
               >
-                <div className="md:col-span-4 aspect-[4/3] md:aspect-auto md:min-h-[220px] bg-flow-surface">
-                  <SafeImage
-                    src={pkg.image}
-                    alt={pkg.title}
-                    className="w-full h-full object-cover"
-                  />
+                <div className="md:col-span-4 w-full bg-flow-surface flex items-center justify-center">
+                  <div className={frameClasses.outerClass}>
+                    <div className={frameClasses.innerClass}>
+                      <SafeImage
+                        src={pkg.image}
+                        alt={pkg.title}
+                        className={frameClasses.imgClass}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="md:col-span-8 p-6 flex flex-col justify-between gap-4">
@@ -53,7 +59,9 @@ export function PackagesSection() {
                     <div className="text-xs text-flow-muted mb-1 tabular-nums">
                       باقة {String(idx + 1).padStart(2, '0')} · عرض متكامل
                     </div>
-                    <h3 className="text-xl font-bold text-flow-ink mb-2">{pkg.title}</h3>
+                    <h3 dir="auto" className="text-xl font-bold text-flow-ink mb-2 text-start">
+                      {pkg.title}
+                    </h3>
                     <RichDescriptionView text={pkg.description} className="text-flow-muted" />
                   </div>
 

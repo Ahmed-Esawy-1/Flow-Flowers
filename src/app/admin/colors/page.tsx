@@ -6,27 +6,48 @@ import { ConfirmDeleteModal } from '../../../components/common/ConfirmDeleteModa
 import { ModalShell } from '../../../components/common/ModalShell';
 import { PageSizeSelector, PaginationBar } from '../../../components/common/PaginationControls';
 import { useStore } from '../../../context/StoreContext';
-import { batchUpdateProductColors } from '../../../services/firestoreService';
+import {
+  batchUpdateProductColors,
+  deleteColorDoc,
+  saveColor,
+} from '../../../services/firestoreService';
 import { sanitizeText } from '../../../utils/sanitizer';
 
-export default function ColorsAdminPage() {
-  const { products, refreshCatalog, notifySuccess, notifyError } = useStore();
+interface ColorGroupItem {
+  id: string | null;
+  name: string;
+  productIds: string[];
+}
 
-  const colorGroups = useMemo(() => {
-    const map = new Map<string, string[]>();
+export default function ColorsAdminPage() {
+  const { colors, products, refreshCatalog, notifySuccess, notifyError } = useStore();
+
+  const colorGroups = useMemo<ColorGroupItem[]>(() => {
+    const map = new Map<string, ColorGroupItem>();
+
+    colors.forEach((c) => {
+      const clean = c.name.trim();
+      if (!clean) return;
+      map.set(clean, { id: c.id, name: clean, productIds: [] });
+    });
+
     products.forEach((p) => {
       (p.colors || []).forEach((col) => {
         const clean = col.trim();
         if (!clean) return;
-        const list = map.get(clean) || [];
-        list.push(p.id);
-        map.set(clean, list);
+        const existing = map.get(clean);
+        if (existing) {
+          if (!existing.productIds.includes(p.id)) {
+            existing.productIds.push(p.id);
+          }
+        } else {
+          map.set(clean, { id: null, name: clean, productIds: [p.id] });
+        }
       });
     });
-    return Array.from(map.entries())
-      .map(([name, productIds]) => ({ name, productIds }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  }, [products]);
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  }, [colors, products]);
 
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,9 +59,9 @@ export default function ColorsAdminPage() {
     return colorGroups.slice(start, start + pageSize);
   }, [colorGroups, safePage, pageSize]);
 
-  // Modal state for adding or editing a color across existing products
+  // Modal state for adding or editing a color
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingColorName, setEditingColorName] = useState<string | null>(null);
+  const [editingColor, setEditingColor] = useState<ColorGroupItem | null>(null);
   const [colorNameInput, setColorNameInput] = useState('');
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [initialProductIds, setInitialProductIds] = useState<string[]>([]);
@@ -48,24 +69,23 @@ export default function ColorsAdminPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Delete confirmation state
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ColorGroupItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const openAddModal = () => {
-    const initialIds = products[0] ? [products[0].id] : [];
-    setEditingColorName(null);
+    setEditingColor(null);
     setColorNameInput('');
-    setSelectedProductIds(initialIds);
-    setInitialProductIds(initialIds);
+    setSelectedProductIds([]);
+    setInitialProductIds([]);
     setFeedback(null);
     setModalOpen(true);
   };
 
-  const openEditModal = (colorName: string, productIds: string[]) => {
-    setEditingColorName(colorName);
-    setColorNameInput(colorName);
-    setSelectedProductIds(productIds);
-    setInitialProductIds(productIds);
+  const openEditModal = (item: ColorGroupItem) => {
+    setEditingColor(item);
+    setColorNameInput(item.name);
+    setSelectedProductIds(item.productIds);
+    setInitialProductIds(item.productIds);
     setFeedback(null);
     setModalOpen(true);
   };
@@ -84,27 +104,36 @@ export default function ColorsAdminPage() {
       return;
     }
 
+    const duplicate = colorGroups.find(
+      (g) =>
+        g.name.toLowerCase() === cleanNewName.toLowerCase() &&
+        (!editingColor || g.name !== editingColor.name)
+    );
+    if (duplicate) {
+      setFeedback('هذا اللون موجود بالفعل');
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
     try {
+      const colorDocId = editingColor?.id || `col_${Date.now()}`;
+      const isNewColorDoc = !editingColor?.id;
+      await saveColor({ id: colorDocId, name: cleanNewName }, isNewColorDoc);
+
       const updates: Array<{ productId: string; colors: string[] }> = [];
 
       for (const prod of products) {
         const currentColors = [...(prod.colors || [])];
-        const hadOldColor = editingColorName ? currentColors.includes(editingColorName) : false;
         const shouldHaveColor = selectedProductIds.includes(prod.id);
 
         let nextColors = [...currentColors];
-        if (editingColorName) {
-          nextColors = nextColors.filter((c) => c !== editingColorName);
+        if (editingColor) {
+          nextColors = nextColors.filter((c) => c !== editingColor.name);
         }
 
         if (shouldHaveColor && !nextColors.includes(cleanNewName)) {
           nextColors.push(cleanNewName);
-        }
-
-        if (nextColors.length === 0) {
-          nextColors = [hadOldColor ? cleanNewName : 'أبيض عاجي'];
         }
 
         const changed =
@@ -120,16 +149,17 @@ export default function ColorsAdminPage() {
         for (let i = 0; i < updates.length; i += 400) {
           await batchUpdateProductColors(updates.slice(i, i + 400));
         }
-        await refreshCatalog();
       }
+
+      await refreshCatalog();
       setModalOpen(false);
       notifySuccess(
-        editingColorName
+        editingColor
           ? `تم تحديث اللون «${cleanNewName}» بنجاح`
-          : `تمت إضافة اللون «${cleanNewName}» للمنتجات بنجاح`
+          : `تمت إضافة اللون «${cleanNewName}» بنجاح`
       );
     } catch {
-      setFeedback('تعذر حفظ تعديلات الألوان. تأكد من الصلاحيات.');
+      setFeedback('تعذر حفظ اللون. تأكد من صلاحيات الإدارة وتحديث قواعد Firestore.');
       notifyError('تعذر حفظ تعديلات الألوان');
     } finally {
       setSaving(false);
@@ -140,24 +170,25 @@ export default function ColorsAdminPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
+      if (deleteTarget.id) {
+        await deleteColorDoc(deleteTarget.id);
+      }
+
       const updates: Array<{ productId: string; colors: string[] }> = [];
       for (const prod of products) {
-        if (!prod.colors.includes(deleteTarget)) continue;
-        const remaining = prod.colors.filter((c) => c !== deleteTarget);
-        const safeRemaining =
-          remaining.length > 0
-            ? remaining
-            : [deleteTarget === 'أبيض عاجي' ? 'وردي ناعم' : 'أبيض عاجي'];
-        updates.push({ productId: prod.id, colors: safeRemaining });
+        if (!prod.colors.includes(deleteTarget.name)) continue;
+        const remaining = prod.colors.filter((c) => c !== deleteTarget.name);
+        updates.push({ productId: prod.id, colors: remaining });
       }
 
       if (updates.length > 0) {
         for (let i = 0; i < updates.length; i += 400) {
           await batchUpdateProductColors(updates.slice(i, i + 400));
         }
-        await refreshCatalog();
       }
-      notifySuccess(`تم حذف اللون «${deleteTarget}» من المنتجات بنجاح`);
+
+      await refreshCatalog();
+      notifySuccess(`تم حذف اللون «${deleteTarget.name}» بنجاح`);
       setDeleteTarget(null);
     } catch {
       notifyError('تعذر حذف اللون');
@@ -172,7 +203,7 @@ export default function ColorsAdminPage() {
         <div>
           <h1 className="text-2xl font-bold text-flow-ink">إدارة ألوان المنتجات</h1>
           <p className="text-xs text-flow-muted mt-1">
-            أضف ألواناً جديدة للمنتجات الموجودة أو عدّل أسماء الألوان وتوزيعها أو احذفها.
+            الألوان المضافة هنا تظهر تلقائياً عند إضافة أو تعديل أي منتج في المتجر.
           </p>
         </div>
 
@@ -193,7 +224,7 @@ export default function ColorsAdminPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-flow-accent text-white text-sm font-semibold rounded-lg hover:bg-flow-accent-hover cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>إضافة لون لمنتجات</span>
+            <span>إضافة لون جديد</span>
           </button>
         </div>
       </div>
@@ -201,7 +232,7 @@ export default function ColorsAdminPage() {
       {/* Colors List Grid */}
       {colorGroups.length === 0 ? (
         <div className="bg-flow-card border border-flow-border rounded-xl p-10 text-center text-sm text-flow-muted">
-          لا توجد ألوان متاحة بعد — أضف منتجات أولاً للتحكم في ألوانها.
+          لا توجد ألوان مضافة بعد — اضغط «إضافة لون جديد» ليظهر في صفحة المنتجات.
         </div>
       ) : (
         <>
@@ -216,7 +247,9 @@ export default function ColorsAdminPage() {
                     <Palette className="w-5 h-5 text-flow-accent" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-base font-bold text-flow-ink truncate">{group.name}</h2>
+                    <h2 dir="auto" className="text-base font-bold text-flow-ink truncate text-start">
+                      {group.name}
+                    </h2>
                     <p className="text-xs text-flow-muted tabular-nums">
                       مستخدم في {group.productIds.length} منتج
                     </p>
@@ -226,7 +259,7 @@ export default function ColorsAdminPage() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => openEditModal(group.name, group.productIds)}
+                    onClick={() => openEditModal(group)}
                     aria-label={`تعديل لون ${group.name}`}
                     className="p-2 text-flow-ink hover:text-flow-accent cursor-pointer"
                   >
@@ -234,7 +267,7 @@ export default function ColorsAdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setDeleteTarget(group.name)}
+                    onClick={() => setDeleteTarget(group)}
                     aria-label={`حذف لون ${group.name}`}
                     className="p-2 text-flow-muted hover:text-flow-danger cursor-pointer"
                   >
@@ -265,7 +298,7 @@ export default function ColorsAdminPage() {
         <form onSubmit={handleSaveColor} className="p-6 space-y-5">
           <div className="pb-3 border-b border-flow-border">
             <h2 className="text-lg font-bold text-flow-ink">
-              {editingColorName ? `تعديل اللون «${editingColorName}»` : 'إضافة لون لمنتجات موجودة'}
+              {editingColor ? `تعديل اللون «${editingColor.name}»` : 'إضافة لون جديد'}
             </h2>
           </div>
 
@@ -276,62 +309,67 @@ export default function ColorsAdminPage() {
             <input
               type="text"
               required
+              dir="auto"
               value={colorNameInput}
               onChange={(e) => setColorNameInput(e.target.value)}
               maxLength={50}
               placeholder="مثال: بنفسجي لافندر، مشمشي فاتح..."
-              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
             />
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-flow-ink">
-                اختر المنتجات التي يتوفر بها هذا اللون ({selectedProductIds.length})
-              </label>
-              <div className="flex items-center gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setSelectedProductIds(products.map((p) => p.id))}
-                  className="text-flow-accent hover:underline cursor-pointer"
-                >
-                  تحديد الكل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedProductIds([])}
-                  className="text-flow-muted hover:underline cursor-pointer"
-                >
-                  إلغاء الكل
-                </button>
+          {products.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-flow-ink">
+                  ربط بمنتجات حالية (اختياري — {selectedProductIds.length})
+                </label>
+                <div className="flex items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProductIds(products.map((p) => p.id))}
+                    className="text-flow-accent hover:underline cursor-pointer"
+                  >
+                    تحديد الكل
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProductIds([])}
+                    className="text-flow-muted hover:underline cursor-pointer"
+                  >
+                    إلغاء الكل
+                  </button>
+                </div>
+              </div>
+
+              <div className="max-h-64 overflow-y-auto border border-flow-border rounded-xl divide-y divide-flow-border/70 bg-flow-canvas/60">
+                {products.map((prod) => {
+                  const checked = selectedProductIds.includes(prod.id);
+                  return (
+                    <label
+                      key={prod.id}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-flow-surface/70 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleProductSelection(prod.id)}
+                          className="w-4 h-4 accent-flow-accent shrink-0"
+                        />
+                        <span dir="auto" className="text-sm text-flow-ink truncate text-start">
+                          {prod.title}
+                        </span>
+                      </div>
+                      <span className="text-xs text-flow-muted truncate shrink-0">
+                        {prod.colors.join('، ')}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
-
-            <div className="max-h-64 overflow-y-auto border border-flow-border rounded-xl divide-y divide-flow-border/70 bg-flow-canvas/60">
-              {products.map((prod) => {
-                const checked = selectedProductIds.includes(prod.id);
-                return (
-                  <label
-                    key={prod.id}
-                    className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-flow-surface/70 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleProductSelection(prod.id)}
-                        className="w-4 h-4 accent-flow-accent shrink-0"
-                      />
-                      <span className="text-sm text-flow-ink truncate">{prod.title}</span>
-                    </div>
-                    <span className="text-xs text-flow-muted truncate shrink-0">
-                      {prod.colors.join('، ')}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {feedback && <p className="text-xs text-flow-danger font-medium">{feedback}</p>}
 
@@ -347,11 +385,9 @@ export default function ColorsAdminPage() {
               type="submit"
               disabled={
                 saving ||
-                products.length === 0 ||
                 sanitizeText(colorNameInput, 50).length < 2 ||
-                (!editingColorName && selectedProductIds.length === 0) ||
-                (Boolean(editingColorName) &&
-                  sanitizeText(colorNameInput, 50) === editingColorName &&
+                (Boolean(editingColor) &&
+                  sanitizeText(colorNameInput, 50) === editingColor!.name &&
                   selectedProductIds.length === initialProductIds.length &&
                   selectedProductIds.every((id) => initialProductIds.includes(id)))
               }
@@ -365,8 +401,8 @@ export default function ColorsAdminPage() {
 
       <ConfirmDeleteModal
         isOpen={Boolean(deleteTarget)}
-        title="حذف اللون من المنتجات"
-        itemName={deleteTarget || ''}
+        title="حذف اللون"
+        itemName={deleteTarget?.name || ''}
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}

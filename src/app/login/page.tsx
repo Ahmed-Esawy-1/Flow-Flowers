@@ -123,10 +123,28 @@ export default function LoginPage() {
       router.push('/profile');
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
       if (code === 'auth/account-exists-with-different-credential') {
         setErrorMsg('هذا البريد مرتبط بطريقة دخول أخرى؛ يرجى تسجيل الدخول بالبريد وكلمة المرور.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          `هذا النطاق (${host || 'الحالي'}) غير مضاف في Authorized domains داخل Firebase Console.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(
+          'قام المتصفح بحظر نافذة تسجيل الدخول المنبثقة. يرجى السماح بالنوافذ المنبثقة أو فتح الموقع في تبويب مستقل.'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('تسجيل الدخول بحساب Google غير مفعّل في إعدادات Firebase Authentication.');
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        setErrorMsg('تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية.');
       } else {
-        setErrorMsg('تم إلغاء تسجيل الدخول بحساب جوجل أو تعذر الاتصال.');
+        setErrorMsg(
+          `تعذر تسجيل الدخول بحساب جوجل${code ? ` (${code})` : ''}.`
+        );
       }
     } finally {
       setLoading(false);
@@ -186,10 +204,11 @@ export default function LoginPage() {
               <input
                 type="text"
                 required
+                dir="auto"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={120}
-                className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+                className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
               />
             </div>
           )}
@@ -293,9 +312,35 @@ export default function LoginPage() {
           type="button"
           onClick={handleGoogle}
           disabled={loading}
-          className="w-full py-2.5 px-4 bg-flow-surface border border-flow-border text-flow-ink text-sm font-semibold rounded-lg hover:border-flow-accent transition-colors cursor-pointer"
+          className="w-full py-2.5 px-4 bg-flow-surface border border-flow-border text-flow-ink text-sm font-semibold rounded-lg hover:border-flow-accent transition-colors cursor-pointer inline-flex items-center justify-center gap-2.5 disabled:opacity-50"
         >
-          المتابعة عبر حساب Google
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="w-5 h-5 shrink-0"
+          >
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+            />
+          </svg>
+          <span>
+            {mode === 'register'
+              ? 'إنشاء حساب عبر Google'
+              : 'المتابعة عبر حساب Google'}
+          </span>
         </button>
       </div>
     </main>

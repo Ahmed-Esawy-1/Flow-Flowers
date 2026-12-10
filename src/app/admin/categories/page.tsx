@@ -237,7 +237,9 @@ export default function CategoriesPage() {
                   <td className="py-3.5 px-4 font-bold text-flow-accent tabular-nums">
                     {cat.order}
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-flow-ink">{cat.name}</td>
+                  <td dir="auto" className="py-3.5 px-4 font-semibold text-flow-ink text-start">
+                    {cat.name}
+                  </td>
                   <td className="py-3.5 px-4 text-xs text-flow-muted max-w-md">
                     {cat.description || '—'}
                   </td>
@@ -301,10 +303,11 @@ export default function CategoriesPage() {
             <input
               type="text"
               required
+              dir="auto"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
-              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm"
+              className="w-full px-3.5 py-2.5 bg-flow-canvas border border-flow-border rounded-lg text-sm text-start"
             />
           </div>
 

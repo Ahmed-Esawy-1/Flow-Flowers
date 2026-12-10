@@ -11,6 +11,7 @@ import {
   PaginationBar,
 } from '../../../components/common/PaginationControls';
 import { SafeImage } from '../../../components/common/SafeImage';
+import { useAuth } from '../../../context/AuthContext';
 import { useStore } from '../../../context/StoreContext';
 import {
   deleteProduct,
@@ -19,9 +20,12 @@ import {
   fetchProductsPageForAdmin,
 } from '../../../services/firestoreService';
 import type { Product } from '../../../types';
+import { getImageFitClass } from '../../../utils/imageDisplay';
+import { deleteCloudinaryImages } from '../../../utils/imageOptimizer';
 import { encodeSecureId } from '../../../utils/urlCodec';
 
 export default function ProductsListPage() {
+  const { getIdToken } = useAuth();
   const { refreshCatalog, notifySuccess, notifyError } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -124,7 +128,7 @@ export default function ProductsListPage() {
     return searchPool.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q)
+        (p.categoryName || '').toLowerCase().includes(q)
     );
   }, [debouncedSearch, searchPool]);
 
@@ -147,8 +151,15 @@ export default function ProductsListPage() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    const urlsToDelete = deleteTarget.images || [];
     try {
       await deleteProduct(deleteTarget.id);
+      if (urlsToDelete.length > 0) {
+        const token = await getIdToken();
+        if (token) {
+          await deleteCloudinaryImages(urlsToDelete, token);
+        }
+      }
       setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
       setSearchPool((prev) => (prev ? prev.filter((p) => p.id !== deleteTarget.id) : prev));
       setTotalCount((c) => (typeof c === 'number' ? Math.max(0, c - 1) : c));
@@ -196,10 +207,11 @@ export default function ProductsListPage() {
         <Search className="w-4 h-4 text-flow-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
+          dir="auto"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="ابحث في المنتجات..."
-          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm focus:outline-none focus:border-flow-accent"
+          className="w-full pr-10 pl-9 py-2 bg-flow-card border border-flow-border rounded-lg text-sm text-start focus:outline-none focus:border-flow-accent"
         />
         {search && (
           <button
@@ -248,11 +260,13 @@ export default function ProductsListPage() {
                         <SafeImage
                           src={prod.images?.[0]}
                           alt={prod.title}
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full ${getImageFitClass(prod.imageFit)}`}
                         />
                       </div>
                       <div>
-                        <p className="font-semibold text-flow-ink line-clamp-1">{prod.title}</p>
+                        <p dir="auto" className="font-semibold text-flow-ink line-clamp-1 text-start">
+                          {prod.title}
+                        </p>
                         <p className="text-[11px] text-flow-muted">
                           {prod.isDiscounted ? 'بخصم' : 'سعر أساسي'}
                           {prod.isHero ? ' · في الهيرو' : ''}
@@ -260,7 +274,9 @@ export default function ProductsListPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-xs text-flow-muted">{prod.categoryName}</td>
+                  <td className="py-3 px-4 text-xs text-flow-muted">
+                    {prod.categoryName || 'بدون تصنيف'}
+                  </td>
                   <td className="py-3 px-4 tabular-nums">
                     {prod.isDiscounted && prod.discountPrice ? (
                       <div>

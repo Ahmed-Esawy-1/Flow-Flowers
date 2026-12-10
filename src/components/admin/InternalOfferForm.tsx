@@ -5,10 +5,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Search } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
+import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { HOME_SECTION_OPTIONS } from '../../data/homeSections';
 import { fetchInternalOfferById, saveInternalOffer } from '../../services/firestoreService';
 import type { InternalOffer } from '../../types';
+import {
+  deleteCloudinaryImages,
+  isCloudinaryUrl,
+  resolvePendingImagesForSave,
+  revokePendingImageUrl,
+} from '../../utils/imageOptimizer';
 import { decodeSecureId, encodeSecureId } from '../../utils/urlCodec';
 import { ImageUploaderField } from './ImageUploaderField';
 
@@ -24,6 +31,7 @@ const GENERAL_DESTINATIONS = [
 
 export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
   const router = useRouter();
+  const { getIdToken } = useAuth();
   const { internalOffers, products, refreshCatalog, notifySuccess, notifyError } = useStore();
   const decodedId = encodedId ? decodeSecureId(encodedId) : null;
   const cachedOffer = useMemo(
@@ -109,7 +117,9 @@ export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
     const q = productSearch.trim().toLowerCase();
     if (!q) return products;
     return products.filter(
-      (p) => p.title.toLowerCase().includes(q) || p.categoryName.toLowerCase().includes(q)
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        (p.categoryName || '').toLowerCase().includes(q)
     );
   }, [products, productSearch]);
 
@@ -153,14 +163,30 @@ export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
     }
 
     setSaving(true);
+    let newlyUploadedUrls: string[] = [];
+    let authToken: string | null = null;
     try {
+      const hasPendingBlobs = images.some((img) => img.startsWith('blob:'));
+      authToken = await getIdToken();
+      if (hasPendingBlobs && !authToken) {
+        throw new Error('يرجى إعادة تسجيل الدخول لحفظ الصورة');
+      }
+
+      const resolved = await resolvePendingImagesForSave(
+        images,
+        authToken || '',
+        'flow-flowers'
+      );
+      newlyUploadedUrls = resolved.newlyUploadedUrls;
+      const finalImage = resolved.resolvedUrls[0] || '';
+
       const id = existing?.id || `offer_${Date.now()}`;
       await saveInternalOffer(
         {
           id,
           title,
           description,
-          image: images[0] || '',
+          image: finalImage,
           ctaText,
           targetUrl: computedTargetUrl,
           triggerType,
@@ -169,11 +195,27 @@ export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
         },
         isNew
       );
+
+      if (
+        existing?.image &&
+        isCloudinaryUrl(existing.image) &&
+        existing.image !== finalImage &&
+        authToken
+      ) {
+        await deleteCloudinaryImages([existing.image], authToken);
+      }
+      resolved.pendingBlobUrls.forEach(revokePendingImageUrl);
+
       await refreshCatalog();
       notifySuccess(isNew ? 'تمت إضافة العرض الداخلي بنجاح' : 'تم حفظ تعديلات العرض الداخلي بنجاح');
       router.push('/admin/offers');
-    } catch {
-      notifyError('حدث خطأ أثناء حفظ العرض الداخلي');
+    } catch (err) {
+      if (newlyUploadedUrls.length > 0 && authToken) {
+        await deleteCloudinaryImages(newlyUploadedUrls, authToken);
+      }
+      notifyError(
+        err instanceof Error && err.message ? err.message : 'حدث خطأ أثناء حفظ العرض الداخلي'
+      );
     } finally {
       setSaving(false);
     }

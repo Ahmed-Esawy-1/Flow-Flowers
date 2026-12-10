@@ -29,7 +29,8 @@ export function Footer() {
                 />
               </span>
               <h3
-                className="text-2xl font-bold text-flow-ink"
+                dir="auto"
+                className="text-2xl font-bold text-flow-ink text-start"
                 style={{ fontFamily: 'var(--font-brand)' }}
               >
                 {settings.siteName || 'Flow'}
@@ -84,7 +85,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-flow-border mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-flow-muted">
-          <span>© {new Date().getFullYear()} {settings.siteName || 'Flow'}. جميع الحقوق محفوظة.</span>
+          <span>© {new Date().getFullYear()} <bdi dir="auto">{settings.siteName || 'Flow'}</bdi>. جميع الحقوق محفوظة.</span>
           <span>توصيل لجميع محافظات مصر مع إمكانية الطلب عبر الموقع أو واتساب</span>
         </div>
       </div>

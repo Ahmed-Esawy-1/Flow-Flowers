@@ -29,10 +29,12 @@
         "price": { "type": "number" },
         "discountPrice": { "type": "number" },
         "isDiscounted": { "type": "boolean" },
-        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "categoryName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "categoryName": { "type": "string", "maxLength": 120 },
         "colors": { "type": "array" },
         "images": { "type": "array" },
+        "imageShape": { "type": "string", "enum": ["auto", "landscape", "square", "portrait", "wide"] },
+        "imageFit": { "type": "string", "enum": ["cover", "contain"] },
         "isHero": { "type": "boolean" },
         "isFeatured": { "type": "boolean" },
         "stock": { "type": "number" },
@@ -40,7 +42,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "title", "description", "price", "isDiscounted", "categoryId", "categoryName", "colors", "images", "isHero", "stock", "createdAt", "updatedAt"]
+      "required": ["id", "title", "description", "price", "isDiscounted", "images", "isHero", "stock", "createdAt", "updatedAt"]
     },
     "Category": {
       "title": "Floral Category",
@@ -57,6 +59,18 @@
       },
       "required": ["id", "name", "slug", "order", "createdAt", "updatedAt"]
     },
+    "Color": {
+      "title": "Product Color",
+      "description": "Managed color option shared across the colors admin page and products.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "createdAt", "updatedAt"]
+    },
     "Package": {
       "title": "Bouquet Package Offer",
       "description": "Bundled wedding or event floral package.",
@@ -68,6 +82,8 @@
         "price": { "type": "number" },
         "discountPrice": { "type": "number" },
         "image": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "imageShape": { "type": "string", "enum": ["auto", "landscape", "square", "portrait", "wide"] },
+        "imageFit": { "type": "string", "enum": ["cover", "contain"] },
         "items": { "type": "array" },
         "order": { "type": "number" },
         "isActive": { "type": "boolean" },
@@ -184,6 +200,10 @@
     "/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/Category" },
       "description": "Publicly readable floral categories managed by admins."
+    },
+    "/colors/{colorId}": {
+      "schema": { "$ref": "#/entities/Color" },
+      "description": "Publicly readable product colors managed by admins."
     },
     "/packages/{packageId}": {
       "schema": { "$ref": "#/entities/Package" },

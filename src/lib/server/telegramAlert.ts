@@ -19,10 +19,6 @@ export function cleanAlertText(input: unknown, maxLen: number): string {
   return input.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, maxLen);
 }
 
-export function isTelegramConfigured(env: TelegramEnvConfig): boolean {
-  return Boolean(env.telegramBotToken?.trim() && env.telegramChatId?.trim());
-}
-
 export function readTelegramEnv(): TelegramEnvConfig {
   return {
     telegramBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() || '',

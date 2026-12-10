@@ -6,6 +6,7 @@ import { ShoppingBag } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import { useStore } from '../../context/StoreContext';
 import type { Product } from '../../types';
+import { getImageFrameClasses } from '../../utils/imageDisplay';
 import { encodeSecureId } from '../../utils/urlCodec';
 
 interface ProductCardProps {
@@ -22,18 +23,23 @@ export function ProductCard({ product }: ProductCardProps) {
       : 0;
 
   const productHref = `/product/${encodeSecureId(product.id)}`;
+  const frameClasses = getImageFrameClasses(product.imageShape, product.imageFit);
+  const hasCategory = Boolean(product.categoryName?.trim());
+  const firstColor = product.colors?.[0]?.trim() || '';
 
   return (
     <article className="group bg-flow-card border border-flow-border rounded-xl overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-sm">
       <Link
         href={productHref}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-flow-surface text-right block"
+        className={`relative block ${frameClasses.outerClass}`}
       >
-        <SafeImage
-          src={product.images?.[0]}
-          alt={product.title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        />
+        <div className={frameClasses.innerClass}>
+          <SafeImage
+            src={product.images?.[0]}
+            alt={product.title}
+            className={`${frameClasses.imgClass} transition-transform duration-300 group-hover:scale-[1.03]`}
+          />
+        </div>
         {discountPct > 0 && (
           <span className="absolute top-3 right-3 px-2.5 py-1 text-xs font-semibold bg-flow-accent text-white rounded-md tabular-nums">
             خصم {discountPct}%
@@ -43,20 +49,18 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className="p-4 flex flex-col flex-1 justify-between gap-3">
         <div>
-          <div className="text-xs text-flow-muted mb-1 flex items-center gap-1.5 truncate">
-            <span>{product.categoryName}</span>
-            {product.colors?.[0] && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{product.colors[0]}</span>
-              </>
-            )}
-          </div>
-          <Link
-            href={productHref}
-            className="text-right block"
-          >
-            <h3 className="text-base font-semibold text-flow-ink leading-snug line-clamp-2 group-hover:text-flow-accent transition-colors">
+          {(hasCategory || firstColor) && (
+            <div className="text-xs text-flow-muted mb-1 flex items-center gap-1.5 truncate">
+              {hasCategory && <bdi dir="auto">{product.categoryName}</bdi>}
+              {hasCategory && firstColor && <span aria-hidden="true">·</span>}
+              {firstColor && <bdi dir="auto">{firstColor}</bdi>}
+            </div>
+          )}
+          <Link href={productHref} className="block">
+            <h3
+              dir="auto"
+              className="text-base font-semibold text-flow-ink leading-snug line-clamp-2 group-hover:text-flow-accent transition-colors text-start"
+            >
               {product.title}
             </h3>
           </Link>

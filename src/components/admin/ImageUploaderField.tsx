@@ -1,17 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Crop, Trash2, Upload } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
-import { useAuth } from '../../context/AuthContext';
-import { uploadOptimizedImageToCloudinary } from '../../utils/imageOptimizer';
-import { sanitizeUrl } from '../../utils/sanitizer';
+import type { ImageFit, ImageShape } from '../../types';
+import { getImageFrameClasses } from '../../utils/imageDisplay';
+import {
+  extractOriginalNameFromUrl,
+  getPendingImageFile,
+  registerPendingImageFile,
+  revokePendingImageUrl,
+} from '../../utils/imageOptimizer';
+import { ImageCropModal } from './ImageCropModal';
 
 interface ImageUploaderFieldProps {
   images: string[];
   onChange: (nextImages: string[]) => void;
   single?: boolean;
   label?: string;
+  previewShape?: ImageShape;
+  previewFit?: ImageFit;
 }
 
 export function ImageUploaderField({
@@ -19,61 +27,103 @@ export function ImageUploaderField({
   onChange,
   single = false,
   label = 'صور المنتج',
+  previewShape = 'landscape',
+  previewFit = 'cover',
 }: ImageUploaderFieldProps) {
-  const { getIdToken } = useAuth();
-  const [urlInput, setUrlInput] = useState('');
-  const [uploading, setUploading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropUrl, setCropUrl] = useState<string | null>(null);
+  const [cropOriginalName, setCropOriginalName] = useState<string | undefined>(undefined);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+
+  const closeCropModal = () => {
+    setCropModalOpen(false);
+    setCropFile(null);
+    setCropUrl(null);
+    setCropOriginalName(undefined);
+    setEditingIndex(null);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    setUploading(true);
-    setStatusMsg(null);
-    try {
-      const token = await getIdToken();
-      if (!token) throw new Error('غير مصرح');
-
-      const uploadedUrls: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const res = await uploadOptimizedImageToCloudinary(files[i], token, 'flow flowers');
-        if (res.url) {
-          uploadedUrls.push(res.url);
-          setStatusMsg('تم رفع الصورة وتحسينها بنجاح.');
-        } else {
-          setStatusMsg(res.error || 'تعذر حفظ الصورة، يرجى المحاولة مرة أخرى.');
-        }
-      }
-
-      if (uploadedUrls.length > 0) {
-        if (single) {
-          onChange([uploadedUrls[0]]);
-        } else {
-          onChange([...images, ...uploadedUrls].slice(0, 10));
-        }
-      }
-    } catch {
-      setStatusMsg('تعذر ضغط أو رفع الصورة، تأكد من صلاحية الملف.');
-    } finally {
-      setUploading(false);
+    if (files.length === 1) {
+      const selectedFile = files[0];
       e.target.value = '';
-    }
-  };
-
-  const handleAddUrl = () => {
-    const clean = sanitizeUrl(urlInput, 600);
-    if (!clean) {
-      setStatusMsg('يرجى إدخال رابط صورة صحيح يبدأ بـ https:// أو /');
+      if (!selectedFile.type.startsWith('image/')) {
+        setStatusMsg('يرجى اختيار ملف صورة صالح');
+        return;
+      }
+      setStatusMsg(null);
+      setCropFile(selectedFile);
+      setCropUrl(null);
+      setCropOriginalName(selectedFile.name);
+      setEditingIndex(null);
+      setCropModalOpen(true);
       return;
     }
-    if (single) {
-      onChange([clean]);
-    } else {
-      onChange([...images, clean].slice(0, 10));
+
+    const stagedUrls: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (!f.type.startsWith('image/')) continue;
+      stagedUrls.push(registerPendingImageFile(f, f.name));
     }
-    setUrlInput('');
-    setStatusMsg(null);
+    e.target.value = '';
+
+    if (stagedUrls.length === 0) {
+      setStatusMsg('يرجى اختيار ملفات صور صالحة');
+      return;
+    }
+
+    if (single) {
+      if (images[0]) revokePendingImageUrl(images[0]);
+      onChange([stagedUrls[0]]);
+    } else {
+      onChange([...images, ...stagedUrls].slice(0, 10));
+    }
+    setStatusMsg('تم تجهيز الصور محلياً؛ سيتم رفعها عند حفظ التعديلات.');
+  };
+
+  const handleConfirmCrop = (file: File, originalName: string) => {
+    const blobUrl = registerPendingImageFile(file, originalName);
+
+    if (editingIndex !== null && editingIndex >= 0 && editingIndex < images.length) {
+      const oldUrl = images[editingIndex];
+      if (oldUrl) revokePendingImageUrl(oldUrl);
+      const next = [...images];
+      next[editingIndex] = blobUrl;
+      onChange(next);
+    } else if (single) {
+      if (images[0]) revokePendingImageUrl(images[0]);
+      onChange([blobUrl]);
+    } else {
+      onChange([...images, blobUrl].slice(0, 10));
+    }
+
+    setStatusMsg('تم ضبط الصورة؛ سيتم رفعها تلقائياً عند الحفظ.');
+    closeCropModal();
+  };
+
+  const openCropExisting = (idx: number) => {
+    const imgUrl = images[idx];
+    if (!imgUrl) return;
+
+    const pending = getPendingImageFile(imgUrl);
+    if (pending) {
+      setCropFile(pending.file);
+      setCropUrl(null);
+      setCropOriginalName(pending.originalName);
+    } else {
+      setCropFile(null);
+      setCropUrl(imgUrl);
+      setCropOriginalName(extractOriginalNameFromUrl(imgUrl));
+    }
+    setEditingIndex(idx);
+    setCropModalOpen(true);
   };
 
   const moveImage = (idx: number, direction: -1 | 1) => {
@@ -87,8 +137,12 @@ export function ImageUploaderField({
   };
 
   const removeImage = (idx: number) => {
+    const removed = images[idx];
+    if (removed) revokePendingImageUrl(removed);
     onChange(images.filter((_, i) => i !== idx));
   };
+
+  const frameClasses = getImageFrameClasses(previewShape, previewFit);
 
   return (
     <div className="space-y-3">
@@ -97,7 +151,7 @@ export function ImageUploaderField({
       <div className="flex flex-wrap items-center gap-3">
         <label className="inline-flex items-center gap-2 px-4 py-2 bg-flow-accent text-white text-xs font-semibold rounded-lg hover:bg-flow-accent-hover cursor-pointer">
           <Upload className="w-4 h-4" />
-          <span>{uploading ? 'جاري الرفع...' : 'رفع صورة'}</span>
+          <span>{single && images.length > 0 ? 'تغيير الصورة' : 'رفع صورة'}</span>
           <input
             type="file"
             accept="image/*"
@@ -106,43 +160,36 @@ export function ImageUploaderField({
             className="hidden"
           />
         </label>
-
-        <div className="flex-1 min-w-[220px] flex items-center gap-2">
-          <input
-            type="text"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="أو الصق رابط صورة https://..."
-            dir="ltr"
-            className="flex-1 px-3 py-2 bg-flow-canvas border border-flow-border rounded-lg text-xs text-left"
-          />
-          <button
-            type="button"
-            disabled={!urlInput.trim() || uploading}
-            onClick={handleAddUrl}
-            className="inline-flex items-center gap-1 px-3 py-2 bg-flow-surface border border-flow-border text-xs font-semibold rounded-lg hover:border-flow-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>إضافة</span>
-          </button>
-        </div>
+        <span className="text-[11px] text-flow-muted">
+          لن يتم رفع الصورة إلى السحابة إلا بعد الضغط على زر الحفظ
+        </span>
       </div>
 
       {statusMsg && <p className="text-xs text-flow-accent">{statusMsg}</p>}
 
-      {/* Ordered Images Grid */}
       {images.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 items-start">
           {images.map((img, idx) => (
             <div
               key={`${img}-${idx}`}
               className="border border-flow-border rounded-lg overflow-hidden bg-flow-surface flex flex-col"
             >
-              <div className="aspect-[4/3] relative">
-                <SafeImage src={img} alt={`صورة ${idx + 1}`} className="w-full h-full object-cover" />
+              <div className={`relative ${frameClasses.outerClass}`}>
+                <div className={frameClasses.innerClass}>
+                  <SafeImage
+                    src={img}
+                    alt={`صورة ${idx + 1}`}
+                    className={frameClasses.imgClass}
+                  />
+                </div>
                 {idx === 0 && !single && (
                   <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-flow-accent text-white text-[10px] font-semibold rounded">
                     الرئيسية
+                  </span>
+                )}
+                {img.startsWith('blob:') && (
+                  <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/70 text-white text-[10px] rounded">
+                    بانتظار الحفظ
                   </span>
                 )}
               </div>
@@ -171,19 +218,39 @@ export function ImageUploaderField({
                 ) : (
                   <span className="text-[10px] text-flow-muted px-1">مختارة</span>
                 )}
-                <button
-                  type="button"
-                  onClick={() => removeImage(idx)}
-                  aria-label="حذف الصورة"
-                  className="p-1 text-flow-muted hover:text-flow-danger cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openCropExisting(idx)}
+                    aria-label="تعديل أبعاد الصورة"
+                    title="تعديل أبعاد الصورة"
+                    className="p-1 text-flow-muted hover:text-flow-accent cursor-pointer"
+                  >
+                    <Crop className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeImage(idx)}
+                    aria-label="حذف الصورة"
+                    className="p-1 text-flow-muted hover:text-flow-danger cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <ImageCropModal
+        isOpen={cropModalOpen}
+        onClose={closeCropModal}
+        sourceFile={cropFile}
+        sourceUrl={cropUrl}
+        sourceOriginalName={cropOriginalName}
+        onConfirm={handleConfirmCrop}
+      />
     </div>
   );
 }
