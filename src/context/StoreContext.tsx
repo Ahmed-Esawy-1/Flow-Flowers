@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { InitialStoreCatalog } from '../lib/server/seo';
 import { testFirestoreConnection } from '../lib/firebase';
 import {
   DEFAULT_LOGO_URL,
@@ -76,18 +77,30 @@ const CART_STORAGE_KEY = 'flow_cart_items_v1';
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({
+  children,
+  initialCatalog,
+}: {
+  children: React.ReactNode;
+  initialCatalog?: InitialStoreCatalog;
+}) {
   const { isAdmin } = useAuth();
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [colors, setColors] = useState<StoreColor[]>([]);
-  const [packages, setPackages] = useState<BouquetPackage[]>([]);
-  const [governorates, setGovernorates] = useState<Governorate[]>([]);
-  const [internalOffers, setInternalOffers] = useState<InternalOffer[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>(initialCatalog?.products || []);
+  const [categories, setCategories] = useState<Category[]>(initialCatalog?.categories || []);
+  const [colors, setColors] = useState<StoreColor[]>(initialCatalog?.colors || []);
+  const [packages, setPackages] = useState<BouquetPackage[]>(initialCatalog?.packages || []);
+  const [governorates, setGovernorates] = useState<Governorate[]>(
+    initialCatalog?.governorates || []
+  );
+  const [internalOffers, setInternalOffers] = useState<InternalOffer[]>(
+    initialCatalog?.internalOffers || []
+  );
+  const [reviews, setReviews] = useState<Review[]>(initialCatalog?.reviews || []);
+  const [settings, setSettings] = useState<SiteSettings>(
+    initialCatalog?.settings || DEFAULT_SITE_SETTINGS
+  );
+  const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   const [unreadOrders, setUnreadOrders] = useState<Order[]>([]);
   const [toasts, setToasts] = useState<CartToastItem[]>([]);
   const [flyingAnimations, setFlyingAnimations] = useState<FlyingCartAnimation[]>([]);
@@ -191,7 +204,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshCatalog = useCallback(async () => {
-    setCatalogLoading(true);
     try {
       const data = await fetchPublicCatalog();
       setProducts(data.products);
@@ -241,27 +253,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [isAdmin, pushToast]);
 
-  // Sync dynamic SEO meta tags & Schema.org JSON-LD from settings
+  // Sync dynamic favicon without overwriting route-specific SSR metadata (title/description/og tags)
   useEffect(() => {
-    if (settings.seoTitle) {
-      document.title = settings.seoTitle;
-    }
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta && settings.seoDescription) {
-      descMeta.setAttribute('content', settings.seoDescription);
-    }
-    const ogTitle = document.querySelector('meta[property="og:title"]');
-    if (ogTitle && settings.seoTitle) {
-      ogTitle.setAttribute('content', settings.seoTitle);
-    }
-    const ogDesc = document.querySelector('meta[property="og:description"]');
-    if (ogDesc && settings.seoDescription) {
-      ogDesc.setAttribute('content', settings.seoDescription);
-    }
-
     const activeLogo = settings.logoUrl || DEFAULT_LOGO_URL;
-    const activeOgImage = settings.ogImageUrl || activeLogo;
-
     const iconLink = document.querySelector('link[rel="icon"]');
     if (iconLink) {
       iconLink.setAttribute('href', activeLogo);
@@ -270,36 +264,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (appleIcon) {
       appleIcon.setAttribute('href', activeLogo);
     }
-    const ogImg = document.querySelector('meta[property="og:image"]');
-    if (ogImg) {
-      ogImg.setAttribute('content', activeOgImage);
-    }
-    const twitterImg = document.querySelector('meta[name="twitter:image"]');
-    if (twitterImg) {
-      twitterImg.setAttribute('content', activeOgImage);
-    }
-
-    const scriptId = 'flow-schema-org-ld';
-    let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
-    if (!scriptEl) {
-      scriptEl = document.createElement('script');
-      scriptEl.id = scriptId;
-      scriptEl.type = 'application/ld+json';
-      document.head.appendChild(scriptEl);
-    }
-    const schemaData = {
-      '@context': 'https://schema.org',
-      '@type': 'Florist',
-      name: settings.siteName || 'Flow',
-      description: settings.seoDescription,
-      url: window.location.origin,
-      logo: activeLogo,
-      image: activeOgImage,
-      telephone: settings.whatsappNumber,
-      priceRange: 'EGP 380 - 7500',
-    };
-    scriptEl.textContent = JSON.stringify(schemaData);
-  }, [settings]);
+  }, [settings.logoUrl]);
 
   const addToCart = (
     item: Omit<CartItem, 'quantity'>,

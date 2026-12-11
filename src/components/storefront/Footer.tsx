@@ -9,7 +9,8 @@ import { DEFAULT_LOGO_URL } from '../../services/firestoreService';
 import { buildWhatsAppLink } from '../../utils/whatsapp';
 
 export function Footer() {
-  const { settings } = useStore();
+  const { settings, categories } = useStore();
+  const topCategories = categories.slice(0, 4);
   const whatsappUrl = buildWhatsAppLink(
     settings.whatsappNumber,
     `مرحباً ${settings.siteName || 'Flow'}، أود التواصل معكم للاستفسار أو الطلب.`
@@ -42,8 +43,8 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold text-flow-ink mb-3">روابط سريعة</h4>
-            <ul className="space-y-2 text-sm text-flow-muted">
+            <h4 className="text-sm font-semibold text-flow-ink mb-3">روابط سريعة وأقسام المتجر</h4>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm text-flow-muted">
               <li>
                 <Link href="/" className="hover:text-flow-accent">
                   الصفحة الرئيسية
@@ -52,6 +53,11 @@ export function Footer() {
               <li>
                 <Link href="/shop" className="hover:text-flow-accent">
                   المتجر الكامل
+                </Link>
+              </li>
+              <li>
+                <Link href="/shop?discounted=1" className="hover:text-flow-accent">
+                  العروض والخصومات
                 </Link>
               </li>
               <li>
@@ -64,6 +70,17 @@ export function Footer() {
                   سلة المشتريات
                 </Link>
               </li>
+              {topCategories.map((cat) => (
+                <li key={cat.id}>
+                  <Link
+                    href={`/shop?category=${encodeURIComponent(cat.id)}`}
+                    dir="auto"
+                    className="hover:text-flow-accent"
+                  >
+                    {cat.name}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

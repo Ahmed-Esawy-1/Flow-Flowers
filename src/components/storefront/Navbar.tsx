@@ -203,7 +203,7 @@ export function Navbar() {
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => handleLink('/admin')}
+                        onClick={() => handleLink('/dashboard')}
                         className="w-full px-4 py-2.5 text-right text-sm text-flow-ink hover:bg-flow-surface flex items-center justify-between gap-2 cursor-pointer"
                       >
                         <span className="flex items-center gap-2.5">

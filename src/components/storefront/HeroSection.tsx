@@ -134,12 +134,16 @@ export function HeroSection() {
                   {heroEyebrow}
                 </p>
               )}
-              {heroTitle && (
+              {heroTitle ? (
                 <h1
                   dir="auto"
                   className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-flow-ink leading-tight text-start"
                 >
                   {heroTitle}
+                </h1>
+              ) : (
+                <h1 className="sr-only">
+                  {settings.seoTitle || `${settings.siteName || 'Flow'} — متجر بوكيهات الزفاف والورود الفاخرة`}
                 </h1>
               )}
               {heroDescription && (

@@ -175,7 +175,7 @@ export function PackageForm({ encodedId }: PackageFormProps) {
 
       await refreshCatalog();
       notifySuccess(isNew ? `تمت إضافة باقة «${title}» بنجاح` : `تم حفظ تعديلات باقة «${title}» بنجاح`);
-      router.push('/admin/packages');
+      router.push('/dashboard/packages');
     } catch (err) {
       if (newlyUploadedUrls.length > 0 && authToken) {
         await deleteCloudinaryImages(newlyUploadedUrls, authToken);
@@ -193,7 +193,7 @@ export function PackageForm({ encodedId }: PackageFormProps) {
           {isNew ? 'إضافة باقة جديدة' : 'تعديل الباقة'}
         </h1>
         <Link
-          href="/admin/packages"
+          href="/dashboard/packages"
           className="inline-flex items-center gap-2 text-xs font-semibold text-flow-muted hover:text-flow-accent"
         >
           <span>العودة لعروض الباقات</span>

@@ -54,7 +54,7 @@ export async function sendTelegramOrderAlert(
     env.appUrl && /^https?:\/\//i.test(env.appUrl.trim())
       ? env.appUrl.trim().replace(/\/+$/, '')
       : (fallbackOrigin || '').replace(/\/+$/, '');
-  const adminOrdersUrl = baseSiteUrl ? `${baseSiteUrl}/admin/orders` : '';
+  const adminOrdersUrl = baseSiteUrl ? `${baseSiteUrl}/dashboard/orders` : '';
 
   const messageText = [
     `طلب جديد في Flow (${safeCode})`,

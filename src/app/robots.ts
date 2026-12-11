@@ -1,13 +1,5 @@
 import type { MetadataRoute } from 'next';
-
-function getSiteUrl(): string {
-  const raw =
-    process.env.APP_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    'http://localhost:3000';
-  const cleaned = raw.trim().replace(/\/+$/, '');
-  return /^https?:\/\//i.test(cleaned) ? cleaned : 'http://localhost:3000';
-}
+import { getSiteUrl } from '../lib/server/seo';
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = getSiteUrl();
@@ -15,10 +7,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: ['/admin', '/api/'],
+        allow: ['/', '/shop', '/governorates', '/product/'],
+        disallow: ['/dashboard', '/admin', '/api/', '/checkout', '/orders', '/profile'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   };
 }

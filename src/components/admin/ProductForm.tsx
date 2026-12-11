@@ -68,7 +68,7 @@ export function ProductForm({ encodedId, defaultHero = false }: ProductFormProps
 
   const existing = cachedProduct || fetchedProduct;
   const isNew = !decodedId;
-  const backHref = defaultHero ? '/admin/hero' : '/admin/products';
+  const backHref = defaultHero ? '/dashboard/hero' : '/dashboard/products';
 
   const [title, setTitle] = useState(existing?.title || '');
   const [description, setDescription] = useState(existing?.description || '');
@@ -427,7 +427,7 @@ export function ProductForm({ encodedId, defaultHero = false }: ProductFormProps
               الألوان المتاحة <span className="text-flow-muted font-normal">(اختياري)</span>
             </label>
             <Link
-              href="/admin/colors"
+              href="/dashboard/colors"
               className="text-xs font-semibold text-flow-accent hover:underline"
             >
               إدارة الألوان
@@ -437,7 +437,7 @@ export function ProductForm({ encodedId, defaultHero = false }: ProductFormProps
           {availableColorOptions.length === 0 ? (
             <div className="p-3.5 rounded-lg bg-flow-surface border border-flow-border text-xs text-flow-muted">
               لا توجد ألوان مضافة في صفحة الألوان بعد. يمكنك إضافة لون هنا مباشرة أو من{' '}
-              <Link href="/admin/colors" className="text-flow-accent font-semibold hover:underline">
+              <Link href="/dashboard/colors" className="text-flow-accent font-semibold hover:underline">
                 صفحة الألوان
               </Link>
               .

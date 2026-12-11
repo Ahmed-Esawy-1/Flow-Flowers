@@ -208,7 +208,7 @@ export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
 
       await refreshCatalog();
       notifySuccess(isNew ? 'تمت إضافة العرض الداخلي بنجاح' : 'تم حفظ تعديلات العرض الداخلي بنجاح');
-      router.push('/admin/offers');
+      router.push('/dashboard/offers');
     } catch (err) {
       if (newlyUploadedUrls.length > 0 && authToken) {
         await deleteCloudinaryImages(newlyUploadedUrls, authToken);
@@ -228,7 +228,7 @@ export function InternalOfferForm({ encodedId }: InternalOfferFormProps) {
           {isNew ? 'إضافة عرض داخلي جديد' : 'تعديل العرض الداخلي'}
         </h1>
         <Link
-          href="/admin/offers"
+          href="/dashboard/offers"
           className="inline-flex items-center gap-2 text-xs font-semibold text-flow-muted hover:text-flow-accent"
         >
           <span>العودة للإعلانات الداخلية</span>

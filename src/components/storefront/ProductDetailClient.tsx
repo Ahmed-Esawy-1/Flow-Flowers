@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Minus, Phone, Plus, ShoppingBag } from 'lucide-react';
+import { ChevronLeft, MapPin, Minus, Phone, Plus, ShoppingBag } from 'lucide-react';
 import { RichDescriptionView } from '../common/RichDescriptionView';
 import { SafeImage } from '../common/SafeImage';
 import { useStore } from '../../context/StoreContext';
@@ -11,13 +11,18 @@ import type { Product } from '../../types';
 import { getImageFitClass, getImageFrameClasses } from '../../utils/imageDisplay';
 import { decodeSecureId } from '../../utils/urlCodec';
 import { buildWhatsAppLink, formatSingleItemWhatsAppMessage } from '../../utils/whatsapp';
+import { ProductCard } from './ProductCard';
 import { ZoomableProductImage } from './ZoomableProductImage';
 
 interface ProductDetailClientProps {
   encodedToken: string;
+  initialProduct?: Product;
 }
 
-export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) {
+export function ProductDetailClient({
+  encodedToken,
+  initialProduct,
+}: ProductDetailClientProps) {
   const { products, settings, addToCart } = useStore();
   const decodedId = useMemo(() => decodeSecureId(encodedToken), [encodedToken]);
   const cachedProduct = useMemo(
@@ -29,7 +34,7 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
 
   useEffect(() => {
     let active = true;
-    if (cachedProduct || !decodedId) {
+    if (cachedProduct || initialProduct || !decodedId) {
       setFetchedProduct(null);
       setLoadingProduct(false);
       return;
@@ -48,9 +53,17 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
     return () => {
       active = false;
     };
-  }, [cachedProduct, decodedId]);
+  }, [cachedProduct, initialProduct, decodedId]);
 
-  const product = cachedProduct || fetchedProduct || undefined;
+  const product = cachedProduct || fetchedProduct || initialProduct || undefined;
+
+  const relatedProducts = useMemo(() => {
+    if (!product || products.length <= 1) return [];
+    const others = products.filter((p) => p.id !== product.id);
+    const sameCategory = others.filter((p) => p.categoryId === product.categoryId);
+    const fallbackOthers = others.filter((p) => p.categoryId !== product.categoryId);
+    return [...sameCategory, ...fallbackOthers].slice(0, 4);
+  }, [product, products]);
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || '');
@@ -95,13 +108,33 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <Link
-        href="/shop"
-        className="inline-flex items-center gap-2 text-sm text-flow-muted hover:text-flow-accent mb-6"
+      <nav
+        aria-label="مسار التنقل"
+        className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-flow-muted mb-6"
       >
-        <span>العودة إلى المتجر</span>
-        <ArrowLeft className="w-4 h-4" />
-      </Link>
+        <Link href="/" className="hover:text-flow-accent transition-colors">
+          الرئيسية
+        </Link>
+        <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+        <Link href="/shop" className="hover:text-flow-accent transition-colors">
+          المتجر
+        </Link>
+        {product.categoryId && product.categoryName?.trim() && (
+          <>
+            <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+            <Link
+              href={`/shop?category=${encodeURIComponent(product.categoryId)}`}
+              className="hover:text-flow-accent transition-colors"
+            >
+              <bdi dir="auto">{product.categoryName}</bdi>
+            </Link>
+          </>
+        )}
+        <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+        <span dir="auto" className="text-flow-ink font-medium truncate max-w-[240px] sm:max-w-md">
+          {product.title}
+        </span>
+      </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Multi-image Gallery */}
@@ -252,8 +285,49 @@ export function ProductDetailClient({ encodedToken }: ProductDetailClientProps) 
             <Phone className="w-4 h-4 text-flow-accent" />
             <span>استفسار أو طلب كميات عبر واتساب</span>
           </a>
+
+          <div className="pt-3 border-t border-flow-border/70 flex items-center justify-between gap-3 text-xs text-flow-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-flow-accent shrink-0" />
+              <span>توصيل مبرد لجميع محافظات مصر</span>
+            </span>
+            <Link
+              href="/governorates"
+              className="font-semibold text-flow-accent hover:underline shrink-0"
+            >
+              أسعار التوصيل
+            </Link>
+          </div>
         </div>
       </div>
+
+      {relatedProducts.length > 0 && (
+        <section
+          aria-label="بوكيهات ومنتجات مشابهة"
+          className="mt-16 pt-12 border-t border-flow-border"
+        >
+          <div className="flex items-end justify-between gap-4 mb-6">
+            <div>
+              <p className="text-xs font-medium text-flow-gold mb-1">تنسيقات مختارة لك</p>
+              <h2 className="text-xl sm:text-2xl font-bold text-flow-ink">
+                بوكيهات ومنتجات مشابهة
+              </h2>
+            </div>
+            <Link
+              href="/shop"
+              className="text-xs sm:text-sm font-semibold text-flow-accent hover:underline whitespace-nowrap shrink-0"
+            >
+              تصفح المتجر الكامل
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+            {relatedProducts.map((rel) => (
+              <ProductCard key={rel.id} product={rel} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
